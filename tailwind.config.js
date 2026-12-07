@@ -1,0 +1,30 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        sier: {
+          dark: '#0F1A24',
+          card: '#1E2B38',
+          border: '#2F3E4D',
+          teal: '#0B6E78',
+          tealLight: '#63E6BE',
+          amber: '#F59F00',
+          orange: '#E8590C',
+          red: '#C92A2A',
+          green: '#2F9E44',
+          gray: '#868E96',
+        }
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'Consolas', 'monospace'],
+      },
+    },
+  },
+  plugins: [],
+}

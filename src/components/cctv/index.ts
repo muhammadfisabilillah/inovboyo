@@ -1,0 +1,1 @@
+export { CCTVTab } from './CCTVTab';
