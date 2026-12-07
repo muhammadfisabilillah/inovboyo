@@ -40,7 +40,7 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md',
           onClick={onClose}
           aria-hidden="true"
         />
-        <div className={cn('relative w-full bg-white rounded-2xl shadow-xl', sizes[size])}>
+        <div className={cn('relative w-full bg-white rounded-xl shadow-sm', sizes[size])}>
           <div className="flex items-start justify-between p-4 border-b border-sier-border">
             <div>
               <h2 id="modal-title" className="text-lg font-semibold text-sier-dark">{title}</h2>

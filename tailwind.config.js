@@ -10,7 +10,7 @@ export default {
         sier: {
           dark: '#0F1A24',
           card: '#1E2B38',
-          border: '#2F3E4D',
+          border: '#E3E6EA',
           teal: '#0B6E78',
           tealLight: '#63E6BE',
           amber: '#F59F00',

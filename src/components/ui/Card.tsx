@@ -19,7 +19,7 @@ export function Card({ children, className, padding = 'md', hover }: CardProps) 
     <div className={cn(
       'bg-white border border-sier-border rounded-xl',
       paddings[padding],
-      hover && 'transition-shadow hover:shadow-lg cursor-pointer',
+      hover && 'transition-colors hover:border-sier-gray cursor-pointer',
       className
     )}>
       {children}

@@ -22,6 +22,15 @@ export function CCTVTab() {
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  // Tarik frame kanvas ke canvas (feed simulasi)
+  useEffect(() => {
+    canvasRefs.current.forEach((canvas, id) => {
+      const ctx = canvas.getContext('2d');
+      const feed = CAMERA_FEEDS.find(f => f.id === id);
+      if (ctx && feed) renderFeed(ctx, feed, feedTime, cameraIRMode[id] || globalIRMode);
+    });
+  }, [feedTime, globalIRMode, cameraIRMode]);
+
   // Simulate detection logs
   useEffect(() => {
     const interval = setInterval(() => {
@@ -238,38 +247,46 @@ export function CCTVTab() {
       {/* Feeds Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {CAMERA_FEEDS.map(feed => (
-          <Card key={feed.id} className="overflow-hidden">
-            <canvas
-              ref={el => { if (el) canvasRefs.current.set(feed.id, el); }}
-              width={640}
-              height={360}
-              className="w-full"
-            />
-            <div className="p-3 flex items-center justify-between border-t border-sier-border">
-              <div>
-                <p className="font-medium text-sier-dark text-sm">{feed.name}</p>
-                <p className="text-xs text-sier-gray">{feed.sub}</p>
-              </div>
-              <div className="flex border border-sier-border rounded-lg overflow-hidden">
-                <Button
-                  size="sm"
-                  variant={cameraIRMode[feed.id] ? 'secondary' : 'primary'}
-                  className="rounded-none"
-                  onClick={() => toggleCameraIR(feed.id, false)}
-                >
-                  Siang
-                </Button>
-                <Button
-                  size="sm"
-                  variant={cameraIRMode[feed.id] ? 'primary' : 'secondary'}
-                  className="rounded-none"
-                  onClick={() => toggleCameraIR(feed.id, true)}
-                >
-                  IR
-                </Button>
-              </div>
+          <div key={feed.id} className="overflow-hidden rounded-lg border border-[#2F3E4D] bg-sier-dark text-[#E9ECEF] flex flex-col">
+          <canvas
+            ref={el => { if (el) canvasRefs.current.set(feed.id, el); }}
+            width={640}
+            height={360}
+            className="w-full h-auto block"
+          />
+          <div className="p-3 flex items-center justify-between border-t border-[#2F3E4D]">
+            <div>
+              <p className="font-medium text-[#E9ECEF] text-sm">{feed.name}</p>
+              <p className="text-xs text-[#ADB5BD]">{feed.sub}</p>
             </div>
-          </Card>
+            <div className="flex border border-[#2F3E4D] rounded overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleCameraIR(feed.id, false)}
+                className={cn(
+                  'px-2 py-1 text-[11px] font-semibold transition-colors',
+                  !cameraIRMode[feed.id]
+                    ? 'bg-sier-tealLight text-sier-dark'
+                    : 'bg-[#1E2B38] text-sier-gray hover:text-white'
+                )}
+              >
+                Siang
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleCameraIR(feed.id, true)}
+                className={cn(
+                  'px-2 py-1 text-[11px] font-semibold transition-colors',
+                  cameraIRMode[feed.id]
+                    ? 'bg-sier-tealLight text-sier-dark'
+                    : 'bg-[#1E2B38] text-sier-gray hover:text-white'
+                )}
+              >
+                IR
+              </button>
+            </div>
+          </div>
+        </div>
         ))}
       </div>
 

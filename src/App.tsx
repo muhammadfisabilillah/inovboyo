@@ -46,11 +46,11 @@ export default function App() {
       <Header />
       
       {/* Dummy Data Banner */}
-      <div className="bg-amber-100 border-b border-amber-200 px-4 py-2 text-center text-sm font-semibold text-amber-800">
+      <div className="bg-[#FFF3BF] border-b border-[#FFE8A3] px-5 py-1.5 text-center text-xs font-semibold text-[#5C3C00]">
         DATA DUMMY/ILUSTRASI · status awal aset dari data dummy Inovboyo (SIER09); banjir, kebakaran, kecelakaan dan kemacetan adalah kejadian simulasi, bukan kondisi sebenarnya.
       </div>
 
-      <main className="flex-1 max-w-full mx-auto w-full px-4 py-6 overflow-x-hidden">
+      <main className="flex-1 w-full max-w-[1560px] mx-auto px-5 py-4 overflow-x-hidden">
         <Suspense fallback={<LoadingFallback />}>
           <ActiveTab />
         </Suspense>

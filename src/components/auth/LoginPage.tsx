@@ -1,13 +1,9 @@
 import { useState, FormEvent } from 'react';
-import { Eye, EyeOff, CheckCircle } from 'lucide-react';
-import { cn } from '../../utils/helpers';
+import { CheckCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { Card, CardHeader } from '../ui/Card';
-import { Badge } from '../ui/Badge';
 import { useAppStore } from '../../store/appStore';
-import { USERS, DEMO_PASSWORD } from '../../constants';
-import { getInitials } from '../../utils/helpers';
+import { USERS } from '../../constants';
 
 export function LoginPage() {
   const { login, loginAs } = useAppStore();
@@ -41,32 +37,32 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-sier-gray/10 flex">
+    <div className="min-h-screen bg-[#F1F3F5] grid grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
       {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-sier-dark text-white p-12 flex-col justify-center">
+      <div className="hidden lg:flex flex-col justify-center gap-5 p-14 bg-gradient-to-br from-[#0F1A24] to-[#123544] text-[#E9ECEF]">
         <div className="max-w-xl">
           <div className="flex items-baseline gap-2 mb-6">
-            <span className="text-5xl font-extrabold tracking-tight">DASH</span>
-            <span className="text-5xl font-extrabold tracking-tight text-sier-tealLight">CAM</span>
+            <span className="text-[56px] font-extrabold tracking-tight">DASH</span>
+            <span className="text-[56px] font-extrabold tracking-tight text-sier-tealLight">CAM</span>
           </div>
-          <p className="text-xl text-sier-tealLight/80 leading-relaxed mb-8">
+          <p className="text-[20px] leading-snug text-[#C3FAE8] mb-8">
             Dashboard Command Center Monitoring<br />Kawasan Industri SIER
           </p>
-          <ul className="space-y-3 text-sier-gray text-base max-w-xl">
-            <li className="flex items-center gap-3">
+          <ul className="space-y-3 text-sm text-[#CED4DA] leading-relaxed max-w-xl">
+            <li className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-sier-tealLight flex-shrink-0" />
               Peta GIS 2D kawasan dengan lapisan aset, utilitas, CCTV dan lalu lintas
             </li>
-            <li className="flex items-center gap-3">
+            <li className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-sier-tealLight flex-shrink-0" />
               Deteksi kecelakaan, banjir/genangan dan kemacetan berbasis AI CCTV (YOLO)
             </li>
-            <li className="flex items-center gap-3">
+            <li className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-sier-tealLight flex-shrink-0" />
               Verifikasi operator, penugasan PIC, rute alternatif dan laporan otomatis
             </li>
           </ul>
-          <p className="mt-8 text-xs text-sier-gray">
+          <p className="mt-6 text-xs text-[#8CA0B3] leading-relaxed">
             Surabaya Innovathon 2026 · SIER-09 · Tim Duta Telkom<br />
             Universitas Telkom Surabaya
           </p>
@@ -74,11 +70,12 @@ export function LoginPage() {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6">
-          <Card className="w-full max-w-md shadow-xl">
-            <CardHeader title="Masuk ke DASHCAM" subtitle="Gunakan akun sesuai peran Anda. Hak akses mengikuti peran." />
+      <div className="flex items-center justify-center p-6">
+        <div className="w-full max-w-[440px] bg-white rounded-2xl p-7 shadow-[0_10px_30px_rgba(15,26,36,.1)]">
+          <h1 className="text-[22px] font-semibold text-sier-dark">Masuk ke DASHCAM</h1>
+          <p className="text-sm text-sier-gray mt-1">Gunakan akun sesuai peran Anda. Hak akses mengikuti peran.</p>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-sier-dark mb-1">Nama pengguna</label>
               <Input
@@ -122,7 +119,7 @@ export function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" className="w-full" size="lg">
+            <Button type="submit" className="w-full" size="md">
               Masuk
             </Button>
 
@@ -137,18 +134,18 @@ export function LoginPage() {
           </form>
 
           {/* Demo Accounts */}
-          <div className="mt-6 p-4 bg-sier-gray/5 rounded-lg border border-sier-border">
-            <div className="font-semibold text-sm mb-3 flex items-center gap-2">
+          <div className="mt-4 bg-[#F8F9FA] rounded-xl p-3 text-xs">
+            <div className="font-semibold mb-2 flex items-center gap-2">
               <span className="text-sier-teal">●</span>
-              Akun demo · kata sandi semua: <code className="px-1.5 py-0.5 bg-sier-dark text-sier-tealLight rounded text-xs font-mono">sier2026</code>
+              Akun demo · kata sandi semua: <code className="px-1.5 py-0.5 bg-sier-dark text-sier-tealLight rounded text-[11px] font-mono">sier2026</code>
             </div>
-            <table className="w-full text-sm">
+            <table className="w-full">
               <tbody>
                 {USERS.map(user => (
-                  <tr key={user.u} className="hover:bg-sier-card/50 cursor-pointer" onClick={() => handleQuickLogin(user.u)}>
-                    <td className="py-2 px-2 font-mono text-xs bg-sier-card rounded">{user.u}</td>
-                    <td className="py-2 px-2 text-sier-dark">{user.name}</td>
-                    <td className="py-2 px-2 text-right">
+                  <tr key={user.u} className="hover:bg-[#E6FCF5] cursor-pointer" onClick={() => handleQuickLogin(user.u)}>
+                    <td className="py-1.5 px-2 font-mono text-xs">{user.u}</td>
+                    <td className="py-1.5 px-2 text-sier-dark">{user.name}</td>
+                    <td className="py-1.5 px-2 text-right">
                       <Button size="sm" variant="primary" onClick={e => { e.stopPropagation(); handleQuickLogin(user.u); }}>
                         Masuk cepat
                       </Button>
@@ -157,15 +154,15 @@ export function LoginPage() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-sier-gray text-center">
+            <p className="mt-2 text-[11px] text-sier-gray text-center">
               Atau klik tombol <b>Masuk cepat</b> di baris akun.
             </p>
           </div>
 
-          <p className="mt-4 text-center text-xs text-sier-gray">
+          <p className="mt-3 text-center text-xs text-sier-gray">
             Prototipe · DATA DUMMY/ILUSTRASI · login belum terhubung ke server.
           </p>
-        </Card>
+        </div>
       </div>
     </div>
   );
