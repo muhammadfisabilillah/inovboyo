@@ -1,5 +1,5 @@
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Badge } from '../ui';
+import { Card, CardHeader, SeverityBadge } from '../ui';
 import { cn, formatTimeDisplay, formatPercent } from '../../utils/helpers';
 import { SCENARIOS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
@@ -98,7 +98,7 @@ export function ActiveIncidentsList() {
                   {item.flow} · {item.displayType === 'incident' ? `keparahan ${severity} · keyakinan ${formatPercent(item.conf || 0)}` : `SIER09 · PIC ${item.pic}`} · {formatTimeDisplay(item.displayType === 'incident' ? (item as IncidentItem).start || 0 : 0)}
                 </span>
               </div>
-              <Badge variant={severity.toLowerCase() as any} size="sm">{severity}</Badge>
+              <SeverityBadge level={severity} size="sm" />
             </button>
           );
         })}

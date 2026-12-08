@@ -297,7 +297,7 @@ export const useAppStore = create<AppState>()(
             closedAt: time,
             approvedBy: user.name,
             updAt: time,
-            ...(x.kind === 'aset' ? { status: 'Normal' } : {}),
+            ...(x.kind === 'aset' ? { status: 'Normal', ins: false } : {}),
             log: [...x.log, [time, 'Foto perbaikan disetujui ' + user.name + ' (Command Center) · kendala ditutup' + (x.kind === 'inc' ? ', ruas dibuka kembali' : '')]],
           } as SIERItem) : x)
         }));
@@ -345,9 +345,16 @@ export const useAppStore = create<AppState>()(
         if (enabled) get().pushToast('Pembaruan otomatis sensor aktif (interval 5 menit).', 'info');
       },
 
-      // Selection
+      // Selection — memilih kejadian juga mengarahkan tujuan rute ke lokasi kejadian (seperti prototipe).
       selectedId: null,
-      selectItem: (id) => set({ selectedId: id }),
+      selectItem: (id) => {
+        const it = id ? get().items.find(x => x.id === id) : undefined;
+        if (it && it.kind === 'inc') {
+          set({ selectedId: id, routeTo: SCENARIOS[it.type].dest });
+        } else {
+          set({ selectedId: id });
+        }
+      },
 
       // Routing
       routeFrom: 'G',
@@ -365,11 +372,12 @@ export const useAppStore = create<AppState>()(
       addNotification: () => set(state => ({ unreadCount: state.unreadCount + 1 })),
       clearNotifications: () => set({ unreadCount: 0 }),
       toasts: [],
+      // Maksimal 3 toast tampil bersamaan (yang terlama dibuang).
       pushToast: (message, type = 'info') => set(state => ({
-        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }]
+        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }].slice(-3)
       })),
       notify: (message, type = 'info') => set(state => ({
-        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }],
+        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }].slice(-3),
         unreadCount: state.unreadCount + 1,
       })),
       removeToast: (id) => set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),

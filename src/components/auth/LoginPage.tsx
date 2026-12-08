@@ -15,23 +15,40 @@ export function LoginPage() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    
+
     if (!username.trim()) {
-      setError('Isi nama pengguna, mis. operator');
+      setError('Isi nama pengguna, mis. operator.');
       return;
     }
 
-    const success = login(username, password);
-    if (!success) {
-      setError('Nama pengguna atau kata sandi salah. Kata sandi demo: sier2026');
+    if (!login(username, password)) {
+      const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '');
+      const u = norm(username);
+      const known = USERS.some(x =>
+        norm(x.u) === u ||
+        norm(x.name) === u ||
+        norm(x.u.replace('pic.', '')) === u ||
+        ('pic' + norm(x.u).replace('pic.', '')) === u
+      );
+      // Pesan spesifik: pengguna tidak dikenal vs kata sandi salah (sama dengan prototipe).
+      setError(known
+        ? 'Kata sandi salah. Kata sandi demo: sier2026'
+        : `Nama pengguna "${username.trim()}" tidak dikenal. Pilih dari daftar akun demo di bawah.`);
     }
   };
 
+  // Tombol "Masuk cepat" langsung masuk; klik baris lain mengisi field akun demo.
   const handleQuickLogin = (userId: string) => {
     const user = USERS.find(u => u.u === userId);
     if (user) {
       loginAs({ role: user.role, name: user.name, u: user.u, ket: user.ket });
     }
+  };
+
+  const fillDemoAccount = (user: (typeof USERS)[number]) => {
+    setUsername(user.u);
+    setPassword('sier2026');
+    setError('');
   };
 
   return (
@@ -140,7 +157,7 @@ export function LoginPage() {
             <table className="w-full">
               <tbody>
                 {USERS.map(user => (
-                  <tr key={user.u} className="hover:bg-[#E6FCF5] cursor-pointer" onClick={() => handleQuickLogin(user.u)}>
+                  <tr key={user.u} className="hover:bg-[#E6FCF5] cursor-pointer" onClick={() => fillDemoAccount(user)}>
                     <td className="py-1.5 px-2 font-mono text-xs">{user.u}</td>
                     <td className="py-1.5 px-2 text-sier-dark">{user.name}</td>
                     <td className="py-1.5 px-2 text-right">
@@ -153,7 +170,7 @@ export function LoginPage() {
               </tbody>
             </table>
             <p className="mt-2 text-[11px] text-sier-gray text-center">
-              Atau klik tombol <b>Masuk cepat</b> di baris akun.
+              Atau klik baris akun untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
             </p>
           </div>
 

@@ -11,11 +11,10 @@ export function CCTVTab() {
   const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const feedTimeRef = useRef(0);
 
-  // Animasi feed: gambar langsung ke canvas tanpa memicu render React tiap frame.
+  // Animasi feed ±10 fps (sama dengan prototipe: 0.1 per 100 ms), bukan tiap frame layar.
   useEffect(() => {
     if (activeTab !== 't-cctv') return;
-    let rafId: number;
-    const animate = () => {
+    const interval = setInterval(() => {
       feedTimeRef.current += 0.1;
       const { items, time, cameraIRMode: irMap, globalIRMode: globalIR } = useAppStore.getState();
       canvasRefs.current.forEach((canvas, id) => {
@@ -23,10 +22,8 @@ export function CCTVTab() {
         const feed = CAMERA_FEEDS.find(f => f.id === id);
         if (ctx && feed) drawFeed(ctx, feed, feedTimeRef.current, irMap[id] || globalIR, { items, time });
       });
-      rafId = requestAnimationFrame(animate);
-    };
-    animate();
-    return () => cancelAnimationFrame(rafId);
+    }, 100);
+    return () => clearInterval(interval);
   }, [activeTab]);
 
   // Simulasi inferensi edge → log kejadian MQTT dan statistik.

@@ -46,7 +46,9 @@ export function MapTab() {
           <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
           <VerificationQueueCard />
           <ActiveIncidentsList />
-          <AssetDetailPanel />
+          <div className="lg:sticky lg:top-4">
+            <AssetDetailPanel />
+          </div>
           <RoutePanel />
         </div>
       </div>

@@ -85,6 +85,19 @@ body {
   to { transform: rotate(22deg); }
 }
 
+/* PJU padam yang sudah diperbaiki: lampu tampak menyala */
+#pju-k03-padam.fixed g circle:nth-child(1),
+#pju-k09-padam.fixed g circle:nth-child(1) {
+  fill: #FFE066;
+  stroke: none;
+  opacity: 0.6;
+}
+
+#pju-k03-padam.fixed g circle:nth-child(2),
+#pju-k09-padam.fixed g circle:nth-child(2) {
+  fill: #2B2B2B;
+}
+
 .pu {
   animation: pu 1.8s ease-in-out infinite;
   transform-box: fill-box;

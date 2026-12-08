@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
 import { ASSET_CARDS, MAP_SVG_SEGMENTS } from '../../data/sierMap';
 import { ageOf, dijkstra, getEdgeStates, getIncidentModel } from '../../data/initialData';
@@ -15,6 +15,22 @@ interface SvgMapProps {
 }
 
 const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false;
+
+// Lapisan latar yang diambil apa adanya dari prototipe. Setelah HTML dipasang lewat
+// dangerouslySetInnerHTML, class "fixed" ditambahkan langsung ke grup PJU yang sudah diperbaiki
+// (children hasil dangerouslySetInnerHTML bukan node React, jadi manipulasi DOM aman).
+function SegmentLayer({ html, fixed }: { html: string; fixed: Set<string> }) {
+  const ref = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const g = ref.current;
+    if (!g) return;
+    fixed.forEach(id => {
+      const el = Array.from(g.querySelectorAll('g')).find(x => x.id === id);
+      el?.classList.add('fixed');
+    });
+  }, [html, fixed]);
+  return <g ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
+}
 
 export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo }: SvgMapProps) {
   const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
@@ -40,6 +56,18 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
 
   const assets = items.filter(x => x.kind === 'aset');
   const incidents = items.filter((x): x is Extract<SIERItem, { kind: 'inc' }> => x.kind === 'inc' && x.flow !== 'Selesai');
+
+  // PJU yang fotonya sudah disetujui Command Center tampil "menyala" (class fixed, sama dengan prototipe).
+  const fixedPju = useMemo(() => {
+    const set = new Set<string>();
+    items.forEach(a => {
+      if (a.kind === 'aset' && a.jenis === 'PJU' && a.status === 'Normal' && a.approvedBy) {
+        // id grup di peta: pju-k03-padam / pju-k09-padam (lok "K-03" tanpa tanda hubung).
+        set.add(`pju-${a.lok.toLowerCase().replace(/[^a-z0-9]/g, '')}-padam`);
+      }
+    });
+    return set;
+  }, [items]);
 
   // Kode aset yang sedang punya kejadian aktif (untuk ring di kartu status).
   const activeAssetCodes = new Set<string>();
@@ -67,7 +95,7 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
       {/* Background skematik dari prototipe (per lapisan, bisa disembunyikan) */}
       {MAP_SVG_SEGMENTS.map((seg, i) =>
         seg.id && !on(layers, seg.id) ? null : (
-          <g key={i} dangerouslySetInnerHTML={{ __html: seg.html }} />
+          <SegmentLayer key={i} html={seg.html} fixed={fixedPju} />
         )
       )}
 
@@ -236,6 +264,10 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
               )}
               <rect x={pos.x} y={pos.y} width={pos.w} height={pos.h} rx={7} fill="#FFFFFF" stroke={color} strokeWidth={2} />
               <rect x={pos.x} y={pos.y} width={6} height={pos.h} rx={3} fill={color} />
+              {/* Titik merah: aset punya insiden aktif (termasuk kejadian simulasi) */}
+              {(a.ins || hasIncident) && (
+                <circle cx={pos.x + pos.w - 9} cy={pos.y + 9} r={5} fill="#E03131" stroke="#FFFFFF" strokeWidth={1.5} />
+              )}
               <text x={pos.x + 11} y={pos.y + 15} fontSize={9.5} fontWeight={700} fill="#2B2B2B">
                 {label}
               </text>
@@ -273,8 +305,8 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
                     <g transform={`translate(${x} ${y}) scale(${k})`}>
                       <circle cx={-10} cy={-55} r={22} fill="#868E96" opacity={0.55} />
                       <circle cx={14} cy={-78} r={28} fill="#868E96" opacity={0.4} />
-                      <path d="M-26 0 Q-30 -30 -12 -46 Q-14 -24 0 -30 Q4 -52 18 -60 Q16 -30 30 -20 Q32 -6 26 0 Z" fill="#FF922B" />
-                      <path d="M-12 0 Q-14 -18 -2 -28 Q2 -14 12 -22 Q14 -8 12 0 Z" fill="#FFD43B" />
+                      <path className="flame" d="M-26 0 Q-30 -30 -12 -46 Q-14 -24 0 -30 Q4 -52 18 -60 Q16 -30 30 -20 Q32 -6 26 0 Z" fill="#FF922B" />
+                      <path className="flame" d="M-12 0 Q-14 -18 -2 -28 Q2 -14 12 -22 Q14 -8 12 0 Z" fill="#FFD43B" />
                     </g>
                   );
                 })()}

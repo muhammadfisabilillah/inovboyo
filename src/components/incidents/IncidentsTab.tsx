@@ -1,13 +1,13 @@
 import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader, Select, Badge, Button } from '../ui';
 import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor } from '../../utils/helpers';
-import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS, SCENARIOS } from '../../constants';
+import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
 import { ActionButtons } from './ActionButtons';
 import { useMemo, useState } from 'react';
 
 export function IncidentsTab() {
-  const { items, time, activeTab, selectItem, setActiveTab, setRouteTo } = useAppStore();
+  const { items, time, activeTab, selectItem, setActiveTab } = useAppStore();
   const [filters, setFilters] = useState({ jenis: '', status: '', pic: '', usang: false });
 
   const filteredItems = useMemo(() => {
@@ -129,7 +129,6 @@ export function IncidentsTab() {
                             variant="ghost"
                             onClick={() => {
                               selectItem(it.id);
-                              if (it.kind === 'inc') setRouteTo(SCENARIOS[it.type].dest);
                               setActiveTab('t-peta');
                             }}
                           >
