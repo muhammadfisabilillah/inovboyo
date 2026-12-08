@@ -6,6 +6,15 @@ export interface ToastMessage {
   type?: 'info' | 'success' | 'warning' | 'error';
 }
 
+// Satu entri di pusat notifikasi (lonceng di header).
+export interface NotificationEntry {
+  id: string;
+  message: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  t: number;
+  read: boolean;
+}
+
 export interface User {
   u: string;
   role: UserRole;

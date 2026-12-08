@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem, ToastMessage } from '../types';
+import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem, ToastMessage, NotificationEntry } from '../types';
 import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
 import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
 
@@ -56,11 +56,12 @@ interface AppState {
 
   // Notifications & toast
   unreadCount: number;
-  addNotification: () => void;
+  notifications: NotificationEntry[];
+  notify: (message: string, type?: ToastMessage['type']) => void;
+  markAllNotificationsRead: () => void;
   clearNotifications: () => void;
   toasts: ToastMessage[];
   pushToast: (message: string, type?: ToastMessage['type']) => void;
-  notify: (message: string, type?: ToastMessage['type']) => void;
   removeToast: (id: string) => void;
 
   // UI
@@ -369,16 +370,25 @@ export const useAppStore = create<AppState>()(
 
       // Notifications & toast
       unreadCount: 0,
-      addNotification: () => set(state => ({ unreadCount: state.unreadCount + 1 })),
-      clearNotifications: () => set({ unreadCount: 0 }),
+      notifications: [],
+      // Semua notifikasi juga tampil sebagai toast dan masuk ke pusat notifikasi (lonceng).
+      notify: (message, type = 'info') => set(state => {
+        const entry: NotificationEntry = { id: `n-${toastSeq++}`, message, type, t: state.time, read: false };
+        return {
+          notifications: [entry, ...state.notifications].slice(0, 30),
+          unreadCount: state.unreadCount + 1,
+          toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }].slice(-3),
+        };
+      }),
+      markAllNotificationsRead: () => set(state => ({
+        unreadCount: 0,
+        notifications: state.notifications.map(n => ({ ...n, read: true })),
+      })),
+      clearNotifications: () => set({ unreadCount: 0, notifications: [] }),
       toasts: [],
       // Maksimal 3 toast tampil bersamaan (yang terlama dibuang).
       pushToast: (message, type = 'info') => set(state => ({
         toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }].slice(-3)
-      })),
-      notify: (message, type = 'info') => set(state => ({
-        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }].slice(-3),
-        unreadCount: state.unreadCount + 1,
       })),
       removeToast: (id) => set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),
 
