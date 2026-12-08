@@ -21,8 +21,8 @@ Status: sedang dikerjakan malam ini.
 
 ## C. Verifikasi sebelum deploy
 
-- [ ] 12. `npm run lint` + `npm run build` bersih.
-- [ ] 13. Uji manual alur: login → picu kejadian → verifikasi operator → tugas PIC → unggah foto → verifikasi/tolak → rute & laporan.
+- [x] 12. `npm run lint` + `npm run build` bersih.
+- [x] 13. Uji manual alur: login → picu kejadian → verifikasi operator → tugas PIC → unggah foto → verifikasi/tolak → rute & laporan.
 
 ## Ditunda (jangan malam ini)
 
