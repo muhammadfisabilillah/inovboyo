@@ -15,8 +15,9 @@ interface ToastContainerProps {
 }
 
 export function ToastContainer({ toasts, onRemove }: ToastContainerProps) {
+  // Di bawah-tengah: tidak lagi menutupi sidebar kanan (daftar kendala & detail).
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none" aria-live="polite">
+    <div className="fixed bottom-4 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 flex-col gap-2 pointer-events-none" aria-live="polite">
       {toasts.map(toast => (
         <ToastItem key={toast.id} toast={toast} onRemove={onRemove} />
       ))}
@@ -47,7 +48,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   return (
     <div 
       className={cn(
-        'flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg max-w-sm min-w-[280px]',
+        'flex items-start gap-3 px-4 py-2.5 rounded-xl shadow-lg w-full',
         'pointer-events-auto animate-slide-in',
         types[toast.type || 'info']
       )}

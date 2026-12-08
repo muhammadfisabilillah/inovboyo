@@ -3,6 +3,7 @@ import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../
 import { ASSET_CARDS, MAP_SVG_SEGMENTS } from '../../data/sierMap';
 import { ageOf, dijkstra, getEdgeStates, getIncidentModel } from '../../data/initialData';
 import type { RouteResult, SIERItem } from '../../types';
+import { cn } from '../../utils/helpers';
 
 interface SvgMapProps {
   items: SIERItem[];
@@ -19,11 +20,14 @@ const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false
 // Lapisan latar yang diambil apa adanya dari prototipe. Setelah HTML dipasang lewat
 // dangerouslySetInnerHTML, class "fixed" ditambahkan langsung ke grup PJU yang sudah diperbaiki
 // (children hasil dangerouslySetInnerHTML bukan node React, jadi manipulasi DOM aman).
+// Legenda bawaan SVG disembunyikan karena legenda HTML di bawah peta yang dipakai.
 function SegmentLayer({ html, fixed }: { html: string; fixed: Set<string> }) {
   const ref = useRef<SVGGElement>(null);
   useEffect(() => {
     const g = ref.current;
     if (!g) return;
+    const legend = Array.from(g.querySelectorAll('g')).find(x => x.id === 'Legenda');
+    legend?.setAttribute('display', 'none');
     fixed.forEach(id => {
       const el = Array.from(g.querySelectorAll('g')).find(x => x.id === id);
       el?.classList.add('fixed');
@@ -232,12 +236,11 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           const age = ageOf(a, time);
           const selected = selectedId === a.id;
           const hasIncident = activeAssetCodes.has(a.id);
-          const label = `${a.id} · ${a.jenis}${a.nama ? ' · ' + a.nama : ''}`;
 
           return (
             <g
               key={a.id}
-              className="cursor-pointer"
+              className={cn('cursor-pointer', hasIncident && 'asset-tile')}
               onClick={() => selectItem(a.id)}
               role="button"
               tabIndex={0}
@@ -250,32 +253,31 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
             >
               {(selected || hasIncident) && (
                 <rect
-                  x={pos.x - 5}
-                  y={pos.y - 5}
-                  width={pos.w + 10}
-                  height={pos.h + 10}
-                  rx={10}
+                  x={pos.x - 4}
+                  y={pos.y - 4}
+                  width={pos.w + 8}
+                  height={pos.h + 8}
+                  rx={9}
                   fill="none"
                   stroke="#E03131"
-                  strokeWidth={3}
-                  opacity={selected ? 1 : hasIncident ? 0.8 : 0}
-                  className={hasIncident ? 'animate-blink' : undefined}
+                  strokeWidth={selected ? 3 : 2}
+                  opacity={selected ? 1 : 0.75}
+                  className={hasIncident && !selected ? 'animate-blink' : undefined}
                 />
               )}
-              <rect x={pos.x} y={pos.y} width={pos.w} height={pos.h} rx={7} fill="#FFFFFF" stroke={color} strokeWidth={2} />
-              <rect x={pos.x} y={pos.y} width={6} height={pos.h} rx={3} fill={color} />
+              <rect x={pos.x} y={pos.y} width={pos.w} height={pos.h} rx={6} fill="#FFFFFF" stroke={color} strokeWidth={1.5} />
+              <rect x={pos.x} y={pos.y} width={5} height={pos.h} rx={2.5} fill={color} />
               {/* Titik merah: aset punya insiden aktif (termasuk kejadian simulasi) */}
               {(a.ins || hasIncident) && (
-                <circle cx={pos.x + pos.w - 9} cy={pos.y + 9} r={5} fill="#E03131" stroke="#FFFFFF" strokeWidth={1.5} />
+                <circle cx={pos.x + pos.w - 8} cy={pos.y + 8} r={4.5} fill="#E03131" stroke="#FFFFFF" strokeWidth={1.5} />
               )}
-              <text x={pos.x + 11} y={pos.y + 15} fontSize={9.5} fontWeight={700} fill="#2B2B2B">
-                {label}
+              <text x={pos.x + 9} y={pos.y + 14} fontSize={9.5} fontWeight={700} fill="#2B2B2B">
+                {a.id}
+                <tspan fill={color}> · {a.status}</tspan>
               </text>
-              <text x={pos.x + 11} y={pos.y + 30} fontSize={9} fontWeight={600}>
-                <tspan fill={color}>{a.status}</tspan>
-                <tspan fill="#6A6A6A"> · upd </tspan>
+              <text x={pos.x + 9} y={pos.y + 27} fontSize={8.5} fill="#6A6A6A">
                 <tspan fill={age > 15 ? '#C92A2A' : '#2F9E44'}>{age} mnt</tspan>
-                <tspan fill="#6A6A6A"> · {a.pic}</tspan>
+                <tspan> · {a.pic}</tspan>
               </text>
             </g>
           );
@@ -366,6 +368,14 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
                 )}
                 <text y={6} textAnchor="middle" fontSize={17}>{c.ic}</text>
                 <title>{`${c.judul} · ${c.lok} · ${inc.flow}`}</title>
+              </g>
+
+              {/* Label kejadian: badge kecil di atas ikon, selalu terlihat walau kartu aset muncul. */}
+              <g pointerEvents="none" transform={`translate(${x + 26} ${y - 66})`}>
+                <rect x={-36} y={-8} width={72} height={15} rx={7.5} fill="#FFFFFF" stroke={isNew ? '#E03131' : '#E8590C'} strokeWidth={1.2} />
+                <text y={3} textAnchor="middle" fontFamily="Inter, Arial" fontSize={8.5} fontWeight={800} fill={isNew ? '#C92A2A' : '#B24A0A'}>
+                  {c.judul.split(' ')[0]} · {isNew ? 'BARU' : inc.flow === 'Selesai' ? 'SELESAI' : 'DIPROSES'}
+                </text>
               </g>
             </g>
           );

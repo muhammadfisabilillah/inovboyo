@@ -249,6 +249,58 @@ th {
   margin-bottom: 14px;
 }
 
+/* Kartu aset di peta: teks mengikuti lebar kartu SVG (v-01). */
+.asset-card-text {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Sidebar tab peta: "ringkasan harian" dikembalikan ke teks biasa (v-02). */
+.sidebar-plain .kpi-grid {
+  display: block;
+  margin-bottom: 0;
+}
+
+.sidebar-plain .kpi-grid > * {
+  display: inline;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+}
+
+.sidebar-plain .kpi-grid > * > * {
+  display: inline;
+}
+
+.sidebar-plain .kpi-grid p {
+  display: inline;
+  color: #495057;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-plain .kpi-grid p + p {
+  display: none;
+}
+
+/* Bungkus peta agar kartu & badge HTML bisa diposisikan di atas SVG (v-08). */
+.map-wrap {
+  background: #F5F4E9;
+}
+
+/* Overlay keramaian peta: angkat aset yang terdampak ke atas latar (v-09). */
+.map-wrap .asset-tile {
+  cursor: pointer;
+}
+
+/* Panel notifikasi tidak perlu menutupi seluruh header saat layar kecil. */
+@media (max-width: 480px) {
+  .map-side-panel {
+    width: 100%;
+  }
+}
+
 /* Sensor bars */
 .sensor-bars {
   display: flex;
