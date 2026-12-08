@@ -81,9 +81,13 @@ export function ageOf(item: SIERItem, currentTime: number): number {
   return Math.floor(currentTime - item.updAt);
 }
 
+// Jam kawasan dimulai 07:00 seperti prototipe HTML.
+export const CAMPUS_TIME_OFFSET = 7 * 60;
+
 export function formatTime(minutes: number): string {
-  const h = Math.floor(minutes / 60) % 24;
-  const m = Math.floor(minutes % 60);
+  const total = minutes + CAMPUS_TIME_OFFSET;
+  const h = Math.floor(total / 60) % 24;
+  const m = Math.floor(total % 60);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
@@ -133,7 +137,7 @@ export function dijkstra(from: string, to: string, edgeStates?: Record<string, s
   return { path, cost: dist[to], len };
 }
 
-export function getEdgeStates(items: SIERItem[]): Record<string, string> {
+export function getEdgeStates(items: SIERItem[], time = 0): Record<string, string> {
   const st: Record<string, string> = {};
   MAP_EDGES.forEach(e => st[e.k] = 'lancar');
 
@@ -141,7 +145,7 @@ export function getEdgeStates(items: SIERItem[]): Record<string, string> {
 
   items.filter((x): x is IncidentItem => x.kind === 'inc' && x.flow !== 'Selesai').forEach(it => {
     const c = SCENARIOS[it.type];
-    const m = getIncidentModel(it, 0);
+    const m = getIncidentModel(it, time);
     const lv = it.flow === 'Menunggu verifikasi' && it.lvSubmit ? it.lvSubmit : m.lv;
     if (!c.auto && it.flow === 'Terdeteksi') return;
     Object.entries(c.edges[lv] || {}).forEach(([k, s]) => {
@@ -154,6 +158,10 @@ export function getEdgeStates(items: SIERItem[]): Record<string, string> {
 
 export function formatPercent(n: number): string {
   return n.toFixed(2).replace('.', ',');
+}
+
+export function activeIncidentFor(items: SIERItem[], type: IncidentType): IncidentItem | undefined {
+  return items.find((x): x is IncidentItem => x.kind === 'inc' && x.type === type && x.flow !== 'Selesai');
 }
 
 export function buildReport(items: any[], time: number, routeFrom: string, routeTo: string, edgeStates: Record<string, string>, generatedBy: string) {
@@ -175,13 +183,13 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
   
   lines.push('2. KEJADIAN & PENANGANAN');
   items.filter(x => x.flow !== 'Normal').forEach((it, i) => {
-    lines.push(`   ${i + 1}) ${it.id}${it.wo ? ' / ' + it.wo : ''} · ${it.masalah} · ${it.lokCode || it.lok} · keparahan ${it.sev || '-'} · status ${it.flow} · PIC ${it.pic}`);
+    lines.push(`   ${i + 1}) ${it.id}${it.wo ? ' / ' + it.wo : ''} · ${it.masalah} · ${it.lokCode || it.lok} · keparahan ${getSeverity(it, time)} · status ${it.flow} · PIC ${it.pic}`);
     it.log.forEach(([t, s]: [number, string]) => lines.push(`      ${formatTime(t)}  ${s}`));
   });
   lines.push('');
   
   lines.push('3. STATUS RUAS JALAN');
-  const bad = Object.entries(edgeStates).filter(([k, s]) => s !== 'lancar');
+  const bad = Object.entries(edgeStates).filter(([, s]) => s !== 'lancar');
   lines.push(bad.length ? bad.map(([k, s]) => `   ${k}: ${s}`).join('\n') : '   Semua ruas lancar.');
   const normalRoute = dijkstra(routeFrom, routeTo, {});
   const currentRoute = dijkstra(routeFrom, routeTo, edgeStates);

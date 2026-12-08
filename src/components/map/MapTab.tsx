@@ -7,6 +7,7 @@ import { SvgMap } from './SvgMap';
 import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
+import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
 
 export function MapTab() {
   const { activeTab, items, time, selectedId, selectItem, routeFrom, routeTo, addIncident, autoSensor, toggleAutoSensor } = useAppStore();
@@ -43,6 +44,7 @@ export function MapTab() {
         {/* Side Panel */}
         <div className="space-y-4">
           <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
+          <VerificationQueueCard />
           <ActiveIncidentsList />
           <AssetDetailPanel />
           <RoutePanel />
@@ -56,7 +58,7 @@ export function MapTab() {
 function KPISection({ items, time }: { items: ReturnType<typeof useAppStore.getState>['items']; time: number }) {
   const assets = items.filter(x => x.kind === 'aset');
   const incidents = items.filter(x => x.kind === 'inc' && x.flow !== 'Selesai');
-  const edgeStates = getEdgeStates(items);
+  const edgeStates = getEdgeStates(items, time);
 
   const badAssets = assets.filter(x => x.flow !== 'Normal' && x.flow !== 'Selesai').length;
   const statusCounts = {

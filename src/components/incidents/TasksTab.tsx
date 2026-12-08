@@ -1,20 +1,19 @@
 import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader, Badge, Button } from '../ui';
-import { cn, formatTimeDisplay, getFlowBadgeClass, formatPercent, getSeverityColor } from '../../utils/helpers';
-import { ageOf, getSeverity, getIncidentModel, formatTime } from '../../data/initialData';
+import { formatTimeDisplay, getFlowBadgeClass, getSeverityColor } from '../../utils/helpers';
+import { getSeverity } from '../../data/initialData';
+import { ActionButtons } from './ActionButtons';
 import { useMemo } from 'react';
-import type { IncidentItem } from '../../types';
 
 export function TasksTab() {
-  const { items, user, time, activeTab } = useAppStore();
-  
-  if (activeTab !== 't-tugas') return null;
-  
-  const incidents = items.filter((x): x is IncidentItem => x.kind === 'inc');
+  const { items, user, time, activeTab, openReview } = useAppStore();
+
   const isPic = user && ['Teknik', 'Keamanan', 'Lingkungan', 'Bisnis'].includes(user.role);
-  const wos = useMemo(() => incidents.filter(x => x.wo && (!isPic || x.pic === user.role)), [incidents, isPic, user?.role]);
-  const done = useMemo(() => incidents.filter(x => x.flow === 'Selesai' && x.photo), [incidents]);
-  const queue = useMemo(() => incidents.filter(x => x.flow === 'Menunggu verifikasi'), [incidents]);
+  const wos = useMemo(() => items.filter(x => x.wo && (!isPic || x.pic === user?.role)), [items, isPic, user]);
+  const done = useMemo(() => items.filter(x => x.flow === 'Selesai' && x.photo), [items]);
+  const queue = useMemo(() => items.filter(x => x.flow === 'Menunggu verifikasi'), [items]);
+
+  if (activeTab !== 't-tugas') return null;
 
   return (
     <div className="space-y-4">
@@ -56,10 +55,7 @@ export function TasksTab() {
                     <td><Badge variant={getFlowBadgeClass(it.flow) as any}>{it.flow}</Badge></td>
                     <td>{formatTimeDisplay(it.assignedAt || 0)}</td>
                     <td>
-                      {it.flow === 'Ditugaskan' && <Button size="sm" variant="primary">Mulai penanganan</Button>}
-                      {it.flow === 'Dalam penanganan' && <Button size="sm" variant="primary">{it.rejects ? 'Kirim ulang foto' : 'Unggah foto perbaikan'}</Button>}
-                      {it.flow === 'Menunggu verifikasi' && <span className="text-sier-gray text-sm">Menunggu verifikasi Command Center</span>}
-                      {it.flow === 'Selesai' && it.photo && <span className="text-sier-green text-sm">✔ Selesai</span>}
+                      <ActionButtons item={it} />
                     </td>
                   </tr>
                 ))
@@ -86,7 +82,7 @@ export function TasksTab() {
                   </div>
                   <div className="flex flex-col gap-1">
                     <Badge variant="warning">Menunggu</Badge>
-                    <Button size="sm" variant="primary">Tinjau &amp; verifikasi</Button>
+                    <Button size="sm" variant="primary" onClick={() => openReview(it.id)}>Tinjau &amp; verifikasi</Button>
                   </div>
                 </div>
               </div>

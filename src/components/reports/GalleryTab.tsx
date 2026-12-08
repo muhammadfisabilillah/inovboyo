@@ -1,14 +1,12 @@
+import { useEffect } from 'react';
 import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader } from '../ui';
+import { drawGallery, type GalleryKind } from '../../utils/feedRenderer';
 
-export function GalleryTab() {
-  const { activeTab } = useAppStore();
-  
-  if (activeTab !== 't-gal') return null;
-
-  const galleryItems = [
+const GALLERY_ITEMS: { title: string; kind: GalleryKind; description: string[] }[] = [
     {
       title: 'Kebakaran',
+      kind: 'kebakaran',
       description: [
         'Nyala api oranye–kuning terang yang berkedip dan bentuknya berubah cepat',
         'Asap abu-abu/hitam membubung dan melebar ke atas, menutupi sebagian bangunan',
@@ -18,6 +16,7 @@ export function GalleryTab() {
     },
     {
       title: 'Kecelakaan',
+      kind: 'kecelakaan',
       description: [
         'Dua kendaraan atau lebih bersentuhan atau posisinya miring tidak wajar di tengah jalan',
         'Kendaraan berhenti lama (> 60 detik) di jalur lalu lintas dan muncul antrean di belakangnya',
@@ -28,6 +27,7 @@ export function GalleryTab() {
     },
     {
       title: 'Kemacetan',
+      kind: 'kemacetan',
       description: [
         'Banyak kendaraan rapat di kedua lajur, jarak antarkendaraan pendek',
         'Kendaraan yang dilacak (ByteTrack) bergerak sangat lambat: kecepatan rata-rata di zona ruas turun',
@@ -38,6 +38,7 @@ export function GalleryTab() {
     },
     {
       title: 'Banjir / genangan',
+      kind: 'banjir',
       description: [
         'Permukaan air menutupi aspal dan marka jalan; batas trotoar tidak terlihat',
         'Ada pantulan cahaya dan riak saat kendaraan lewat',
@@ -46,7 +47,23 @@ export function GalleryTab() {
         'Kelas YOLO: genangan (segmentasi) · pemicu: area air di zona jalan > 15% dan sensor muka air naik'
       ]
     }
-  ];
+];
+
+export function GalleryTab() {
+  const { activeTab } = useAppStore();
+
+  useEffect(() => {
+    if (activeTab !== 't-gal') return;
+    GALLERY_ITEMS.forEach((g, i) => {
+      ([['day', false], ['ir', true]] as const).forEach(([suffix, ir]) => {
+        const canvas = document.getElementById(`gallery-${i}-${suffix}`) as HTMLCanvasElement | null;
+        const ctx = canvas?.getContext('2d');
+        if (ctx) drawGallery(ctx, g.kind, ir);
+      });
+    });
+  }, [activeTab]);
+
+  if (activeTab !== 't-gal') return null;
 
   return (
     <div className="space-y-6">
@@ -60,7 +77,7 @@ export function GalleryTab() {
       </Card>
 
       <div className="space-y-6">
-        {galleryItems.map((item, i) => (
+        {GALLERY_ITEMS.map((item, i) => (
           <Card key={i}>
             <CardHeader title={item.title} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">

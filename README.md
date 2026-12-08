@@ -16,12 +16,25 @@ Prototipe **Dashboard Command Center Monitoring Kawasan Industri SIER** untuk SI
 
 ## Stack Teknologi
 
-- **React 18** + **TypeScript** + **Vite**
-- **Tailwind CSS** (via `@tailwindcss/postcss`)
+- **React 19** + **TypeScript** + **Vite**
+- **Tailwind CSS 4** (via `@tailwindcss/postcss`)
 - **Zustand** (state management + persist)
-- **Leaflet** + **react-leaflet** (peta)
+- **Peta SVG kustom** (skematik kawasan dari prototipe; `leaflet` masih terpasang sebagai dependensi)
 - **lucide-react** (ikon)
 - **date-fns** (format waktu)
+
+## Status Migrasi dari Prototipe HTML
+
+Seluruh alur prototipe sudah dipindahkan ke React:
+
+- Simulasi jam kawasan (1 detik = 1 menit, kecepatan 1×/5×/10×) dan pembaruan sensor.
+- Alur kejadian lengkap: verifikasi operator → tugas PIC → penanganan → unggah foto bukti → verifikasi/penolakan Command Center, dengan WO otomatis dan hak akses per peran.
+- Modal unggah foto perbaikan dan modal verifikasi perbaikan.
+- Notifikasi lonceng, toast, dan log deteksi CCTV (MQTT → DASHCAM).
+- Efek kejadian di peta (genangan, api, antrean, kecelakaan, ruas ditutup, ring aset terdampak).
+- Feed CCTV dengan kotak deteksi YOLO, mode IR, dan kondisi "tidak ada sinyal".
+- Galeri contoh deteksi AI yang digambar di canvas (siang & inframerah).
+- Laporan otomatis, unduh/salin laporan, dan uji efisiensi pelaporan.
 
 ## Quick Start
 

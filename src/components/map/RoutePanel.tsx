@@ -1,6 +1,6 @@
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Select, Badge, Button } from '../ui';
-import { cn, formatTimeDisplay, formatNumber } from '../../utils/helpers';
+import { Card, CardHeader, Select } from '../ui';
+import { formatNumber } from '../../utils/helpers';
 import { MAP_NODES, M_PER_PX } from '../../constants';
 import { dijkstra, getEdgeStates } from '../../data/initialData';
 import { useMemo } from 'react';
@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 export function RoutePanel() {
   const { items, routeFrom, routeTo, setRouteFrom, setRouteTo, time } = useAppStore();
   
-  const edgeStates = useMemo(() => getEdgeStates(items), [items, time]);
+  const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
   const normalRoute = useMemo(() => dijkstra(routeFrom, routeTo, {}), [routeFrom, routeTo]);
   const currentRoute = useMemo(() => dijkstra(routeFrom, routeTo, edgeStates), [routeFrom, routeTo, edgeStates]);
   

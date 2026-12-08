@@ -1,9 +1,9 @@
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Badge, Button } from '../ui';
-import { cn, formatTimeDisplay, getFlowBadgeClass, getSeverityColor, formatPercent } from '../../utils/helpers';
+import { Card, CardHeader, Badge } from '../ui';
+import { cn, formatTimeDisplay, formatPercent } from '../../utils/helpers';
 import { SCENARIOS } from '../../constants';
-import { ageOf, getSeverity, getIncidentModel } from '../../data/initialData';
-import type { AssetItem, IncidentItem, SIERItem } from '../../types';
+import { ageOf, getSeverity } from '../../data/initialData';
+import type { AssetItem, IncidentItem } from '../../types';
 
 interface DisplayItem {
   id: string;

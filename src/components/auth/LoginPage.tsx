@@ -11,7 +11,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [quickLoginUser, setQuickLoginUser] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -31,7 +30,6 @@ export function LoginPage() {
   const handleQuickLogin = (userId: string) => {
     const user = USERS.find(u => u.u === userId);
     if (user) {
-      setQuickLoginUser(userId);
       loginAs({ role: user.role, name: user.name, u: user.u, ket: user.ket });
     }
   };

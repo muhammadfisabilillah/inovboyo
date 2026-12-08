@@ -1,15 +1,14 @@
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Select, Badge, Button, Input } from '../ui';
-import { cn, getFlowBadgeClass, getSeverityColor, formatPercent, formatTimeDisplay, getStatusColor } from '../../utils/helpers';
-import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS } from '../../constants';
-import { ageOf, getSeverity, getIncidentModel, formatTime } from '../../data/initialData';
+import { Card, CardHeader, Select, Badge, Button } from '../ui';
+import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor } from '../../utils/helpers';
+import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS, SCENARIOS } from '../../constants';
+import { ageOf, getSeverity } from '../../data/initialData';
+import { ActionButtons } from './ActionButtons';
 import { useMemo, useState } from 'react';
 
 export function IncidentsTab() {
-  const { items, time, activeTab } = useAppStore();
+  const { items, time, activeTab, selectItem, setActiveTab, setRouteTo } = useAppStore();
   const [filters, setFilters] = useState({ jenis: '', status: '', pic: '', usang: false });
-  
-  if (activeTab !== 't-kendala') return null;
 
   const filteredItems = useMemo(() => {
     let result = items.filter(it => {
@@ -21,6 +20,8 @@ export function IncidentsTab() {
     });
     return result;
   }, [items, time, filters]);
+
+  if (activeTab !== 't-kendala') return null;
 
   return (
     <div className="space-y-4">
@@ -120,8 +121,21 @@ export function IncidentsTab() {
                       <td style={{ color: age <= 15 ? '#2F9E44' : '#C92A2A', fontWeight: 600 }}>
                         {age} mnt lalu{age > 15 ? ' · usang' : ''}
                       </td>
-                      <td className="flex gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => {}}>Detail</Button>
+                      <td>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <ActionButtons item={it} />
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              selectItem(it.id);
+                              if (it.kind === 'inc') setRouteTo(SCENARIOS[it.type].dest);
+                              setActiveTab('t-peta');
+                            }}
+                          >
+                            Detail
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );

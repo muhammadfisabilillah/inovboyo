@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
 import { ASSET_CARDS, MAP_SVG_SEGMENTS } from '../../data/sierMap';
-import { ageOf, dijkstra, getEdgeStates } from '../../data/initialData';
+import { ageOf, dijkstra, getEdgeStates, getIncidentModel } from '../../data/initialData';
 import type { RouteResult, SIERItem } from '../../types';
 
 interface SvgMapProps {
@@ -17,7 +17,7 @@ interface SvgMapProps {
 const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false;
 
 export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo }: SvgMapProps) {
-  const edgeStates = useMemo(() => getEdgeStates(items), [items]);
+  const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
 
   const normalRoute = useMemo<RouteResult | null>(() => {
     if (!routeFrom || !routeTo) return null;
@@ -36,8 +36,18 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
       .map(n => `${n!.x},${n!.y}`)
       .join(' ') || '';
 
+  const changed = !!(normalRoute && currentRoute && normalRoute.path.join() !== currentRoute.path.join());
+
   const assets = items.filter(x => x.kind === 'aset');
   const incidents = items.filter((x): x is Extract<SIERItem, { kind: 'inc' }> => x.kind === 'inc' && x.flow !== 'Selesai');
+
+  // Kode aset yang sedang punya kejadian aktif (untuk ring di kartu status).
+  const activeAssetCodes = new Set<string>();
+  incidents.forEach(inc => {
+    const c = SCENARIOS[inc.type];
+    if (c?.lokCode) activeAssetCodes.add(c.lokCode);
+    if (c?.tenant) activeAssetCodes.add(c.tenant);
+  });
 
   return (
     <svg
@@ -46,6 +56,14 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
       role="img"
       aria-label="Peta skematik kawasan SIER"
     >
+      <defs>
+        <radialGradient id="fl" cx="50%" cy="85%" r="60%">
+          <stop offset="0" stopColor="#3D8BC9" stopOpacity="0.75" />
+          <stop offset="0.7" stopColor="#5AA2D6" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#5AA2D6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
       {/* Background skematik dari prototipe (per lapisan, bisa disembunyikan) */}
       {MAP_SVG_SEGMENTS.map((seg, i) =>
         seg.id && !on(layers, seg.id) ? null : (
@@ -60,23 +78,32 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           const b = MAP_NODES[e.b];
           if (!a || !b) return null;
           const state = edgeStates[e.k] || 'lancar';
-          const width = state === 'tutup' ? 6 : state === 'lancar' ? 3 : 4;
-          const dash = state === 'lancar' ? '8 6' : state === 'tutup' ? '4 4' : undefined;
+          const width = state === 'lancar' ? 5 : 12;
+          const opacity = state === 'lancar' ? 0.55 : 0.9;
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
           return (
-            <line
-              key={e.k}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke={EDGE_COLORS[state] || '#868E96'}
-              strokeWidth={width}
-              strokeOpacity={state === 'lancar' ? 0.6 : 0.9}
-              strokeDasharray={dash}
-              strokeLinecap="round"
-            >
-              <title>{`${e.k} · ${state}`}</title>
-            </line>
+            <g key={e.k}>
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={EDGE_COLORS[state] || '#868E96'}
+                strokeWidth={width}
+                strokeOpacity={opacity}
+                strokeLinecap="round"
+                className={state === 'tutup' || state === 'macet' ? 'animate-blink' : undefined}
+              >
+                <title>{`${e.k} · ${state}`}</title>
+              </line>
+              {state === 'tutup' && (
+                <g transform={`translate(${mx} ${my})`} pointerEvents="none">
+                  <rect x={-44} y={-10} width={88} height={20} rx={4} fill="#C92A2A" stroke="#fff" strokeWidth={1.5} />
+                  <text y={4} textAnchor="middle" fontFamily="Inter, Arial" fontSize={10} fontWeight={800} fill="#fff">RUAS DITUTUP</text>
+                </g>
+              )}
+            </g>
           );
         })}
 
@@ -86,31 +113,43 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           points={points(normalRoute)}
           fill="none"
           stroke="#495057"
-          strokeWidth={3}
+          strokeWidth={4}
           strokeDasharray="10 8"
-          opacity={0.5}
+          opacity={changed ? 0.7 : 0.35}
         />
       )}
       {on(layers, 'lyr-route') && currentRoute && points(currentRoute) && (
-        <>
+        <g>
           <polyline
             points={points(currentRoute)}
             fill="none"
             stroke="#12B886"
-            strokeWidth={5}
+            strokeWidth={7}
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity={0.9}
+            opacity={0.95}
           />
           <polyline
             points={points(currentRoute)}
             fill="none"
             stroke="#FFFFFF"
-            strokeWidth={1.5}
+            strokeWidth={2}
             strokeDasharray="6 10"
-            opacity={0.7}
+            opacity={0.8}
           />
-        </>
+          {MAP_NODES[routeFrom] && (
+            <g pointerEvents="none">
+              <circle cx={MAP_NODES[routeFrom].x} cy={MAP_NODES[routeFrom].y} r={9} fill="#0B6E78" stroke="#fff" strokeWidth={2} />
+              <text x={MAP_NODES[routeFrom].x} y={MAP_NODES[routeFrom].y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">A</text>
+            </g>
+          )}
+          {MAP_NODES[routeTo] && (
+            <g pointerEvents="none">
+              <circle cx={MAP_NODES[routeTo].x} cy={MAP_NODES[routeTo].y} r={9} fill="#12B886" stroke="#fff" strokeWidth={2} />
+              <text x={MAP_NODES[routeTo].x} y={MAP_NODES[routeTo].y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">B</text>
+            </g>
+          )}
+        </g>
       )}
 
       {/* Kartu status aset */}
@@ -121,6 +160,7 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           const color = STATUS_COLORS[a.status] || '#868E96';
           const age = ageOf(a, time);
           const selected = selectedId === a.id;
+          const hasIncident = activeAssetCodes.has(a.id);
           const label = `${a.id} · ${a.jenis}${a.nama ? ' · ' + a.nama : ''}`;
 
           return (
@@ -137,17 +177,20 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
                 }
               }}
             >
-              <rect
-                x={pos.x - 5}
-                y={pos.y - 5}
-                width={pos.w + 10}
-                height={pos.h + 10}
-                rx={10}
-                fill="none"
-                stroke="#E03131"
-                strokeWidth={3}
-                opacity={selected ? 1 : 0}
-              />
+              {(selected || hasIncident) && (
+                <rect
+                  x={pos.x - 5}
+                  y={pos.y - 5}
+                  width={pos.w + 10}
+                  height={pos.h + 10}
+                  rx={10}
+                  fill="none"
+                  stroke="#E03131"
+                  strokeWidth={3}
+                  opacity={selected ? 1 : hasIncident ? 0.8 : 0}
+                  className={hasIncident ? 'animate-blink' : undefined}
+                />
+              )}
               <rect x={pos.x} y={pos.y} width={pos.w} height={pos.h} rx={7} fill="#FFFFFF" stroke={color} strokeWidth={2} />
               <rect x={pos.x} y={pos.y} width={6} height={pos.h} rx={3} fill={color} />
               <text x={pos.x + 11} y={pos.y + 15} fontSize={9.5} fontWeight={700} fill="#2B2B2B">
@@ -163,7 +206,7 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           );
         })}
 
-      {/* Kejadian terdeteksi */}
+      {/* Efek visual & ikon kejadian */}
       {on(layers, 'lyr-inc') &&
         incidents.map(inc => {
           const c = SCENARIOS[inc.type];
@@ -171,35 +214,84 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           const [x, y] = c.at;
           const selected = selectedId === inc.id;
           const isNew = inc.flow === 'Terdeteksi';
+          const m = getIncidentModel(inc, time);
+          const v = m.v;
 
           return (
-            <g
-              key={inc.id}
-              className="cursor-pointer"
-              onClick={() => selectItem(inc.id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  selectItem(inc.id);
-                }
-              }}
-            >
-              {isNew && (
-                <circle cx={x} cy={y} r={14} fill="none" stroke="#E03131" strokeWidth={2} opacity={0.6}>
-                  <animate attributeName="r" from={12} to={28} dur="1.5s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" from="0.6" to="0" dur="1.5s" repeatCount="indefinite" />
-                </circle>
-              )}
-              <circle cx={x} cy={y} r={13} fill="#FFFFFF" stroke={selected ? '#E03131' : '#E8590C'} strokeWidth={selected ? 3 : 2} />
-              <text x={x} y={y + 4} textAnchor="middle" fontSize={12}>
-                {c.ic}
-              </text>
-              {selected && (
-                <rect x={x - 20} y={y - 20} width={40} height={40} rx={8} fill="none" stroke="#E03131" strokeWidth={2} strokeDasharray="4 3" />
-              )}
-              <title>{`${c.judul} · ${c.lok} · ${inc.flow}`}</title>
+            <g key={inc.id}>
+              {/* Overlay visual sesuai jenis kejadian */}
+              <g pointerEvents="none">
+                {inc.type === 'banjir' && v > 0.5 && (
+                  <ellipse cx={x} cy={y} rx={30 + v * 2.4} ry={46 + v * 2.6} fill="url(#fl)" opacity={Math.min(1, v / 10)} />
+                )}
+                {inc.type === 'kebakaran' && v > 40 && (() => {
+                  const k = Math.min(1.6, 0.5 + (v - 32) / 100);
+                  return (
+                    <g transform={`translate(${x} ${y}) scale(${k})`}>
+                      <circle cx={-10} cy={-55} r={22} fill="#868E96" opacity={0.55} />
+                      <circle cx={14} cy={-78} r={28} fill="#868E96" opacity={0.4} />
+                      <path d="M-26 0 Q-30 -30 -12 -46 Q-14 -24 0 -30 Q4 -52 18 -60 Q16 -30 30 -20 Q32 -6 26 0 Z" fill="#FF922B" />
+                      <path d="M-12 0 Q-14 -18 -2 -28 Q2 -14 12 -22 Q14 -8 12 0 Z" fill="#FFD43B" />
+                    </g>
+                  );
+                })()}
+                {inc.type === 'kemacetan' && m.lv !== 'Lancar' &&
+                  Array.from({ length: m.lv === 'Macet' ? 9 : 5 }).map((_, i) => (
+                    <rect
+                      key={i}
+                      x={340 + i * 38}
+                      y={414 + (i % 2) * 18}
+                      width={22}
+                      height={11}
+                      rx={3}
+                      fill={['#E03131', '#1C7ED6', '#F1F3F5', '#495057', '#F59F00'][i % 5]}
+                      stroke="#2B2B2B"
+                      strokeWidth={0.6}
+                    />
+                  ))}
+                {inc.type === 'kecelakaan' && (
+                  <g transform={`translate(${x} ${y - 6})`}>
+                    <rect x={-16} y={-7} width={26} height={14} rx={3} fill="#E03131" transform="rotate(25)" />
+                    <rect x={2} y={-10} width={30} height={15} rx={2} fill="#F1F3F5" stroke="#495057" transform="rotate(-15)" />
+                  </g>
+                )}
+                {c.tenant && inc.flow !== 'Terdeteksi' && m.lv === 'HIGH' && (() => {
+                  const b = c.tenant === 'K-11' ? [356, 111, 148, 143] : [356, 596, 313, 164];
+                  return (
+                    <>
+                      <rect className="animate-blink" x={b[0]} y={b[1]} width={b[2]} height={b[3]} fill="none" stroke="#F59F00" strokeWidth={5} />
+                      <text x={b[0] + b[2] / 2} y={b[1] + b[3] - 8} textAnchor="middle" fontFamily="Inter, Arial" fontSize={11} fontWeight={800} fill="#9C4A00">
+                        GUDANG TENANT TERDAMPAK
+                      </text>
+                    </>
+                  );
+                })()}
+              </g>
+
+              {/* Ikon kejadian (dapat diklik) */}
+              <g
+                className="cursor-pointer"
+                transform={`translate(${x + 26} ${y - 38})`}
+                onClick={() => selectItem(inc.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectItem(inc.id);
+                  }
+                }}
+              >
+                <circle r={selected ? 20 : 17} fill="#fff" stroke={isNew ? '#E03131' : '#E8590C'} strokeWidth={selected ? 4 : 3} />
+                {isNew && (
+                  <circle r={17} fill="none" stroke="#E03131" strokeWidth={3}>
+                    <animate attributeName="r" from={14} to={30} dur="1.6s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" from={0.8} to={0} dur="1.6s" repeatCount="indefinite" />
+                  </circle>
+                )}
+                <text y={6} textAnchor="middle" fontSize={17}>{c.ic}</text>
+                <title>{`${c.judul} · ${c.lok} · ${inc.flow}`}</title>
+              </g>
             </g>
           );
         })}

@@ -1,23 +1,20 @@
 import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader, Button, Input } from '../ui';
-import { cn, formatNumber, formatPercent, formatTimeDisplay } from '../../utils/helpers';
-import { MAP_NODES, M_PER_PX } from '../../constants';
-import { dijkstra, getEdgeStates, buildReport, formatTime } from '../../data/initialData';
+import { formatTimeDisplay } from '../../utils/helpers';
+import { getEdgeStates, buildReport } from '../../data/initialData';
 import { useMemo, useState, useRef } from 'react';
 
 export function ReportsTab() {
-  const { items, time, routeFrom, routeTo, activeTab, user } = useAppStore();
+  const { items, time, routeFrom, routeTo, activeTab, user, pushToast } = useAppStore();
   const [report, setReport] = useState('');
   const [reportTime, setReportTime] = useState('');
   const [manualInputs, setManualInputs] = useState<Record<string, number>>({});
   const [dashcamInputs, setDashcamInputs] = useState<Record<string, number>>({});
   const reportRef = useRef<HTMLPreElement>(null);
-  
-  if (activeTab !== 't-lap') return null;
 
-  const edgeStates = useMemo(() => getEdgeStates(items), [items, time]);
-  const normalRoute = useMemo(() => dijkstra(routeFrom, routeTo, {}), [routeFrom, routeTo]);
-  const currentRoute = useMemo(() => dijkstra(routeFrom, routeTo, edgeStates), [routeFrom, routeTo, edgeStates]);
+  const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
+
+  if (activeTab !== 't-lap') return null;
 
   const generateReport = () => {
     const start = performance.now();
@@ -29,9 +26,9 @@ export function ReportsTab() {
   const copyReport = async () => {
     try {
       await navigator.clipboard.writeText(report);
-      alert('Laporan disalin. Tempel ke Word/WhatsApp.');
+      pushToast('Laporan disalin. Tempel ke Word/WhatsApp.', 'success');
     } catch {
-      alert('Gagal menyalin. Blok teks laporan lalu salin manual.');
+      pushToast('Gagal menyalin. Blok teks laporan lalu salin manual.', 'error');
     }
   };
 

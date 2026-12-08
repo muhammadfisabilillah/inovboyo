@@ -1,9 +1,9 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { ToastContainer } from './components/ui';
 import { Header } from './components/layout';
 import { LoginPage } from './components/auth';
+import { WorkflowModals } from './components/incidents/WorkflowModals';
 import { useAppStore } from './store';
-import { cn } from './utils';
 
 // Lazy load tab components
 const MapTab = lazy(() => import('./components/map').then(m => ({ default: m.MapTab })));
@@ -33,7 +33,14 @@ function LoadingFallback() {
 }
 
 export default function App() {
-  const { isLoggedIn, activeTab } = useAppStore();
+  const { isLoggedIn, activeTab, tick, toasts, removeToast } = useAppStore();
+
+  // Jam kawasan: 1 detik = 1 menit, kecepatan 1×/5×/10×.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const id = setInterval(() => tick(), 1000);
+    return () => clearInterval(id);
+  }, [isLoggedIn, tick]);
 
   if (!isLoggedIn) {
     return <LoginPage />;
@@ -56,10 +63,8 @@ export default function App() {
         </Suspense>
       </main>
 
-      <ToastContainer 
-        toasts={[]} 
-        onRemove={() => {}} 
-      />
+      <WorkflowModals />
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }

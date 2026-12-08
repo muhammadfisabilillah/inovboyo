@@ -1,12 +1,13 @@
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Badge, Button, SeverityBadge } from '../ui';
-import { cn, getStatusColor, getFlowBadgeClass, formatTimeDisplay, formatPercent, getSeverityColor } from '../../utils/helpers';
+import { Card, CardHeader, Badge, SeverityBadge } from '../ui';
+import { getStatusColor, getFlowBadgeClass, formatPercent } from '../../utils/helpers';
 import { SCENARIOS } from '../../constants';
-import { ageOf, getSeverity, getIncidentModel, formatTime } from '../../data/initialData';
+import { ageOf, getIncidentModel, formatTime } from '../../data/initialData';
+import { ActionButtons } from '../incidents/ActionButtons';
 import { useMemo } from 'react';
 
 export function AssetDetailPanel() {
-  const { items, selectedId, selectItem, time } = useAppStore();
+  const { items, selectedId, time } = useAppStore();
   
   const item = useMemo(() => items.find(x => x.id === selectedId), [items, selectedId]);
   
@@ -47,6 +48,10 @@ export function AssetDetailPanel() {
           </div>
         </div>
         
+        <div className="mb-4">
+          <ActionButtons item={item} />
+        </div>
+
         <div className="space-y-2">
           {item.log.length > 0 && (
             <div>
@@ -141,21 +146,7 @@ export function AssetDetailPanel() {
       
       {/* Actions */}
       <div className="flex gap-2 flex-wrap">
-        {item.flow === 'Terdeteksi' && (
-          <Button size="sm" variant="primary" onClick={() => {}}>Verifikasi</Button>
-        )}
-        {item.flow === 'Ditugaskan' && (
-          <Button size="sm" variant="primary" onClick={() => {}}>Mulai penanganan</Button>
-        )}
-        {item.flow === 'Dalam penanganan' && (
-          <Button size="sm" variant="primary" onClick={() => {}}>
-            {item.rejects ? 'Kirim ulang foto' : 'Unggah foto perbaikan'}
-          </Button>
-        )}
-        {item.flow === 'Menunggu verifikasi' && (
-          <Button size="sm" variant="primary" onClick={() => {}}>Tinjau foto &amp; verifikasi</Button>
-        )}
-        <Button size="sm" variant="secondary" onClick={() => selectItem(item.id)}>Detail</Button>
+        <ActionButtons item={item} />
       </div>
       
       {/* Log */}

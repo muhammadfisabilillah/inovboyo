@@ -1,5 +1,11 @@
 export type UserRole = 'op' | 'mgmt' | 'Teknik' | 'Keamanan' | 'Lingkungan' | 'Bisnis' | 'guest';
 
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type?: 'info' | 'success' | 'warning' | 'error';
+}
+
 export interface User {
   u: string;
   role: UserRole;
@@ -24,6 +30,22 @@ export interface BaseItem {
   masalah: string;
   log: [number, string][];
   updAt: number;
+  // Alur penanganan (dipakai aset maupun kejadian)
+  wo?: string;
+  verifiedAt?: number;
+  assignedAt?: number;
+  repStart?: number;
+  doneAt?: number;
+  submitAt?: number;
+  closedAt?: number;
+  photo?: string;
+  note?: string;
+  safe?: boolean;
+  by?: string;
+  photos?: { t: number; src: string; note: string; by: string }[];
+  rejects?: number;
+  rejectReason?: string;
+  approvedBy?: string;
 }
 
 export interface AssetItem extends BaseItem {
@@ -45,21 +67,6 @@ export interface IncidentItem extends BaseItem {
   conf: number;
   src: string;
   samples: [number, number][];
-  verifiedAt?: number;
-  assignedAt?: number;
-  repStart?: number;
-  doneAt?: number;
-  submitAt?: number;
-  closedAt?: number;
-  wo?: string;
-  photo?: string;
-  note?: string;
-  safe?: boolean;
-  by?: string;
-  photos?: { t: number; src: string; note: string; by: string }[];
-  rejects?: number;
-  rejectReason?: string;
-  approvedBy?: string;
   lastLv?: SeverityLevel;
   lvSubmit?: SeverityLevel;
 }

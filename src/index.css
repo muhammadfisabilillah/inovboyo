@@ -75,6 +75,41 @@ body {
   animation: pulse-ring 1.8s ease-in-out infinite;
 }
 
+/* Animasi peta dari prototipe HTML */
+.sc {
+  animation: sc 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes sc {
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(22deg); }
+}
+
+.pu {
+  animation: pu 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes pu {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(2.4); opacity: 0; }
+}
+
+.bl {
+  animation: blink 1s steps(2) infinite;
+}
+
+.flame {
+  animation: fl 0.35s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes fl {
+  to { transform: scaleY(1.25) scaleX(0.9); }
+}
+
 /* Map specific */
 .leaflet-container {
   font-family: 'Inter', system-ui, sans-serif;

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { SIERItem, User, RouteResult, IncidentType, IncidentItem } from '../types';
-import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel } from '../data/initialData';
-import { SCENARIOS, MAP_NODES, CAMERA_FEEDS, EDGE_WEIGHTS, USERS } from '../constants';
+import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem, ToastMessage } from '../types';
+import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
+import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
 
 interface AppState {
   // Auth
@@ -23,6 +23,21 @@ interface AppState {
   addIncident: (type: keyof typeof SCENARIOS) => void;
   updateItem: (id: string, updates: Partial<SIERItem>) => void;
 
+  // Alur penanganan
+  verifyItem: (id: string) => void;
+  startItem: (id: string) => void;
+  finishItem: (id: string, photo: string, note: string, safe: boolean) => void;
+  approveItem: (id: string) => void;
+  rejectItem: (id: string, reason: string) => void;
+
+  // Modal alur kerja
+  fixTargetId: string | null;
+  reviewTargetId: string | null;
+  openFix: (id: string) => void;
+  closeFix: () => void;
+  openReview: (id: string) => void;
+  closeReview: () => void;
+
   // Auto sensor update
   autoSensor: boolean;
   autoFrom: number;
@@ -39,10 +54,14 @@ interface AppState {
   setRouteTo: (to: string) => void;
   getRoute: (useCurrentState: boolean) => RouteResult | null;
 
-  // Notifications
+  // Notifications & toast
   unreadCount: number;
   addNotification: () => void;
   clearNotifications: () => void;
+  toasts: ToastMessage[];
+  pushToast: (message: string, type?: ToastMessage['type']) => void;
+  notify: (message: string, type?: ToastMessage['type']) => void;
+  removeToast: (id: string) => void;
 
   // UI
   activeTab: string;
@@ -74,7 +93,13 @@ interface AppState {
 }
 
 const INITIAL_TIME = 0;
-const NAMED_NODES = Object.entries(MAP_NODES).filter(([, v]) => v.label);
+let toastSeq = 1;
+
+function landingTab(role: UserRole): string {
+  if (role === 'mgmt') return 't-lap';
+  if (role === 'op' || role === 'guest') return 't-peta';
+  return 't-tugas';
+}
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -86,18 +111,22 @@ export const useAppStore = create<AppState>()(
         const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '');
         const u = norm(username);
         const pw = norm(password);
-        const found = USERS.find(x => 
-          norm(x.u) === u || 
-          norm(x.name) === u || 
+        const found = USERS.find(x =>
+          norm(x.u) === u ||
+          norm(x.name) === u ||
           norm(x.u.replace('pic.', '')) === u
         );
         if (!u || !found) return false;
         if (pw !== 'sier2026') return false;
         const user = { role: found.role, name: found.name, u: found.u, ket: found.ket };
-        set({ user, isLoggedIn: true });
+        set({ user, isLoggedIn: true, activeTab: landingTab(found.role) });
+        get().pushToast('Masuk sebagai ' + found.name, 'success');
         return true;
       },
-      loginAs: (user) => set({ user, isLoggedIn: true }),
+      loginAs: (user) => {
+        set({ user, isLoggedIn: true, activeTab: landingTab(user.role) });
+        get().pushToast('Masuk sebagai ' + user.name, 'success');
+      },
       logout: () => set({ user: null, isLoggedIn: false, activeTab: 't-peta' }),
 
       // Time
@@ -107,7 +136,7 @@ export const useAppStore = create<AppState>()(
       tick: () => {
         const { time, speed, items, autoSensor, autoFrom } = get();
         const newTime = time + speed;
-        
+
         // Auto sensor update
         let updatedItems = items;
         if (autoSensor) {
@@ -127,8 +156,8 @@ export const useAppStore = create<AppState>()(
           if (it.kind === 'inc' && it.flow !== 'Selesai') {
             const model = getIncidentModel(it, newTime);
             if (it.lastLv && it.lastLv !== model.lv) {
-              return { 
-                ...it, 
+              return {
+                ...it,
                 lastLv: model.lv,
                 log: [...it.log, [newTime, `Keparahan berubah: ${it.lastLv} → ${model.lv}`]]
               };
@@ -145,23 +174,176 @@ export const useAppStore = create<AppState>()(
       items: SIER09_INITIAL as SIERItem[],
       addIncident: (type: IncidentType) => {
         const { time, items } = get();
-        if (items.some((x): x is IncidentItem => x.kind === 'inc' && x.type === type && x.flow !== 'Selesai')) return;
+        const c = SCENARIOS[type];
+        if (items.some((x): x is IncidentItem => x.kind === 'inc' && x.type === type && x.flow !== 'Selesai')) {
+          get().pushToast(c.judul + ' masih berjalan.', 'warning');
+          return;
+        }
         const incident = createIncident(type, time);
-        const newItems = [...items, incident];
-        set({ items: newItems, selectedId: incident.id, eventsCount: get().eventsCount + 1 });
+        set({
+          items: [...items, incident],
+          selectedId: incident.id,
+          eventsCount: get().eventsCount + 1,
+          routeTo: c.dest,
+          activeTab: 't-peta',
+        });
+        get().addDetectionLog({
+          cam: c.cam,
+          kelas: c.ai,
+          severity: null,
+          conf: c.conf,
+          bbox: [Math.floor(Math.random() * 400), Math.floor(Math.random() * 200), 80, 50],
+          mode: 'day',
+          t: formatTime(time),
+        });
+        get().incrementStats('kb', 0.9);
+        get().notify('⚠ ' + c.judul + ' terdeteksi: ' + c.lok + '. Menunggu verifikasi operator.', 'warning');
       },
       updateItem: (id, updates) => set(state => ({
         items: state.items.map(it => it.id === id ? ({ ...it, ...updates } as SIERItem) : it)
       })),
 
+      // Alur penanganan
+      verifyItem: (id) => {
+        const { items, user, time } = get();
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Ruang Kontrol yang dapat memverifikasi. Keluar lalu masuk sebagai "operator".', 'error');
+          return;
+        }
+        if (it.flow !== 'Terdeteksi') return;
+        const wo = get().nextWO();
+        const logs: [number, string][] = [...it.log, [time, 'Diverifikasi ' + user.name + ' dari monitoring CCTV & sensor']];
+        if (it.kind === 'inc') {
+          const m = getIncidentModel(it, time);
+          logs.push([time, 'Model: keparahan ' + m.lv + ' · ' + m.size.map(s => s[0] + ' ' + s[1]).join(', ')]);
+          const closed = Object.entries(SCENARIOS[it.type].edges[m.lv] || {}).filter(([, s]) => s === 'tutup');
+          if (closed.length) logs.push([time, 'Ruas ditutup: ' + closed.map(([k]) => k).join(', ')]);
+        }
+        logs.push([time, 'Tugas ' + wo + ' dikirim ke PIC ' + it.pic]);
+        set(state => ({
+          items: state.items.map(x => x.id === id ? ({
+            ...x,
+            flow: 'Ditugaskan',
+            verifiedAt: time,
+            assignedAt: time,
+            wo,
+            log: logs,
+          } as SIERItem) : x)
+        }));
+        get().notify('✔ Terverifikasi. Tugas ' + wo + ' dikirim ke PIC ' + it.pic + '.', 'success');
+      },
+      startItem: (id) => {
+        const { items, user, time } = get();
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (!user || user.role !== it.pic) {
+          get().pushToast(`Hanya PIC ${it.pic} yang dapat menangani tugas ini. Keluar lalu masuk sebagai "pic.${it.pic.toLowerCase()}".`, 'error');
+          return;
+        }
+        if (it.flow !== 'Ditugaskan') return;
+        set(state => ({
+          items: state.items.map(x => x.id === id ? ({
+            ...x,
+            flow: 'Dalam penanganan',
+            repStart: time,
+            log: [...x.log, [time, user.name + ' tiba & mulai penanganan']],
+          } as SIERItem) : x)
+        }));
+      },
+      finishItem: (id, photo, note, safe) => {
+        const { items, user, time } = get();
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (!user || user.role !== it.pic) {
+          get().pushToast(`Hanya PIC ${it.pic} yang dapat mengirim foto perbaikan.`, 'error');
+          return;
+        }
+        const model = it.kind === 'inc' ? getIncidentModel(it, time) : null;
+        const logEntry: [number, string] = [time, user.name + ' mengirim foto bukti perbaikan ke Command Center' + (note ? ': ' + note : '')];
+        set(state => ({
+          fixTargetId: null,
+          items: state.items.map(x => x.id === id ? ({
+            ...x,
+            flow: 'Menunggu verifikasi',
+            submitAt: time,
+            photo,
+            note,
+            safe,
+            by: user.name,
+            updAt: time,
+            ...(x.kind === 'inc' && x.doneAt == null ? { doneAt: time } : {}),
+            ...(x.kind === 'inc' && model ? { lvSubmit: model.lv } : {}),
+            photos: [...(x.photos || []), { t: time, src: photo, note, by: user.name }],
+            log: [...x.log, logEntry],
+          } as SIERItem) : x)
+        }));
+        get().notify('📷 ' + user.name + ' mengirim foto perbaikan ' + (it.wo || it.id) + '. Menunggu verifikasi Command Center.', 'info');
+      },
+      approveItem: (id) => {
+        const { items, user, time } = get();
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Command Center yang dapat menyetujui perbaikan.', 'error');
+          return;
+        }
+        set(state => ({
+          reviewTargetId: null,
+          items: state.items.map(x => x.id === id ? ({
+            ...x,
+            flow: 'Selesai',
+            closedAt: time,
+            approvedBy: user.name,
+            updAt: time,
+            ...(x.kind === 'aset' ? { status: 'Normal' } : {}),
+            log: [...x.log, [time, 'Foto perbaikan disetujui ' + user.name + ' (Command Center) · kendala ditutup' + (x.kind === 'inc' ? ', ruas dibuka kembali' : '')]],
+          } as SIERItem) : x)
+        }));
+        get().notify('✔ ' + (it.wo || it.id) + ' disetujui Command Center. ' + (it.kind === 'inc' ? 'Ruas dibuka kembali.' : 'Status aset kembali Normal.'), 'success');
+      },
+      rejectItem: (id, reason) => {
+        const { items, user, time } = get();
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Command Center yang dapat menolak perbaikan.', 'error');
+          return;
+        }
+        set(state => ({
+          reviewTargetId: null,
+          items: state.items.map(x => x.id === id ? ({
+            ...x,
+            flow: 'Dalam penanganan',
+            rejects: (x.rejects || 0) + 1,
+            rejectReason: reason,
+            ...(x.kind === 'inc' ? { doneAt: undefined } : {}),
+            log: [...x.log, [time, 'Foto perbaikan DITOLAK ' + user.name + ': ' + reason + ' · tugas dikembalikan ke PIC ' + x.pic]],
+          } as SIERItem) : x)
+        }));
+        get().notify('✖ ' + (it.wo || it.id) + ' ditolak Command Center: ' + reason, 'error');
+      },
+
+      // Modal alur kerja
+      fixTargetId: null,
+      reviewTargetId: null,
+      openFix: (id) => set({ fixTargetId: id }),
+      closeFix: () => set({ fixTargetId: null }),
+      openReview: (id) => set({ reviewTargetId: id }),
+      closeReview: () => set({ reviewTargetId: null }),
+
       // Auto sensor
       autoSensor: false,
       autoFrom: 0,
-      toggleAutoSensor: (enabled) => set({ 
-        autoSensor: enabled, 
-        autoFrom: enabled ? get().time : 0,
-        items: enabled ? get().items.map(it => it.kind === 'aset' && it.off === 0 ? { ...it, updAt: get().time } : it) : get().items
-      }),
+      toggleAutoSensor: (enabled) => {
+        set({
+          autoSensor: enabled,
+          autoFrom: enabled ? get().time : 0,
+          items: enabled ? get().items.map(it => it.kind === 'aset' && it.off === 0 ? { ...it, updAt: get().time } : it) : get().items
+        });
+        if (enabled) get().pushToast('Pembaruan otomatis sensor aktif (interval 5 menit).', 'info');
+      },
 
       // Selection
       selectedId: null,
@@ -173,15 +355,24 @@ export const useAppStore = create<AppState>()(
       setRouteFrom: (from) => set({ routeFrom: from }),
       setRouteTo: (to) => set({ routeTo: to }),
       getRoute: (useCurrentState) => {
-        const { items, routeFrom, routeTo } = get();
-        const edgeStates = useCurrentState ? getEdgeStates(items) : undefined;
+        const { items, time, routeFrom, routeTo } = get();
+        const edgeStates = useCurrentState ? getEdgeStates(items, time) : undefined;
         return dijkstra(routeFrom, routeTo, edgeStates);
       },
 
-      // Notifications
+      // Notifications & toast
       unreadCount: 0,
       addNotification: () => set(state => ({ unreadCount: state.unreadCount + 1 })),
       clearNotifications: () => set({ unreadCount: 0 }),
+      toasts: [],
+      pushToast: (message, type = 'info') => set(state => ({
+        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }]
+      })),
+      notify: (message, type = 'info') => set(state => ({
+        toasts: [...state.toasts, { id: `t-${toastSeq++}`, message, type }],
+        unreadCount: state.unreadCount + 1,
+      })),
+      removeToast: (id) => set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),
 
       // UI
       activeTab: 't-peta',
@@ -191,9 +382,9 @@ export const useAppStore = create<AppState>()(
       cameraIRMode: CAMERA_FEEDS.reduce((acc, f) => ({ ...acc, [f.id]: false }), {}),
       globalIRMode: false,
       toggleCameraIR: (cameraId, ir) => set(state => ({ cameraIRMode: { ...state.cameraIRMode, [cameraId]: ir } })),
-      setGlobalIR: (ir) => set({ 
-        globalIRMode: ir, 
-        cameraIRMode: CAMERA_FEEDS.reduce((acc, f) => ({ ...acc, [f.id]: ir }), {}) 
+      setGlobalIR: (ir) => set({
+        globalIRMode: ir,
+        cameraIRMode: CAMERA_FEEDS.reduce((acc, f) => ({ ...acc, [f.id]: ir }), {})
       }),
 
       // Detection logs
