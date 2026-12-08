@@ -115,38 +115,81 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
           stroke="#495057"
           strokeWidth={4}
           strokeDasharray="10 8"
-          opacity={changed ? 0.7 : 0.35}
+          opacity={changed ? 0.7 : 0.4}
         />
       )}
       {on(layers, 'lyr-route') && currentRoute && points(currentRoute) && (
-        <g>
+        <g pointerEvents="none">
+          {/* halo lembut agar rute menonjol dari peta */}
           <polyline
             points={points(currentRoute)}
             fill="none"
-            stroke="#12B886"
+            stroke="#20C997"
+            strokeWidth={16}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.2}
+          />
+          {/* outline gelap */}
+          <polyline
+            points={points(currentRoute)}
+            fill="none"
+            stroke="#083D33"
+            strokeWidth={10}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.9}
+          />
+          {/* garis utama hijau terang */}
+          <polyline
+            points={points(currentRoute)}
+            fill="none"
+            stroke="#20C997"
             strokeWidth={7}
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity={0.95}
           />
+          {/* dash putih animasi di tengah */}
           <polyline
             points={points(currentRoute)}
             fill="none"
             stroke="#FFFFFF"
             strokeWidth={2}
             strokeDasharray="6 10"
-            opacity={0.8}
+            opacity={0.9}
+            className="route-dash"
           />
+
+          {/* panah arah per segmen */}
+          {currentRoute.path.slice(1).map((nodeId, i) => {
+            const a = MAP_NODES[currentRoute.path[i]];
+            const b = MAP_NODES[nodeId];
+            if (!a || !b) return null;
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2;
+            const deg = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+            return (
+              <path
+                key={`${nodeId}-${i}`}
+                d="M-5 -4 L5 0 L-5 4 Z"
+                fill="#083D33"
+                stroke="#FFFFFF"
+                strokeWidth={0.8}
+                transform={`translate(${mx} ${my}) rotate(${deg})`}
+              />
+            );
+          })}
+
           {MAP_NODES[routeFrom] && (
-            <g pointerEvents="none">
-              <circle cx={MAP_NODES[routeFrom].x} cy={MAP_NODES[routeFrom].y} r={9} fill="#0B6E78" stroke="#fff" strokeWidth={2} />
-              <text x={MAP_NODES[routeFrom].x} y={MAP_NODES[routeFrom].y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">A</text>
+            <g>
+              <circle cx={MAP_NODES[routeFrom].x} cy={MAP_NODES[routeFrom].y} r={11} fill="#0B6E78" stroke="#fff" strokeWidth={2.5} />
+              <text x={MAP_NODES[routeFrom].x} y={MAP_NODES[routeFrom].y + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff">A</text>
             </g>
           )}
           {MAP_NODES[routeTo] && (
-            <g pointerEvents="none">
-              <circle cx={MAP_NODES[routeTo].x} cy={MAP_NODES[routeTo].y} r={9} fill="#12B886" stroke="#fff" strokeWidth={2} />
-              <text x={MAP_NODES[routeTo].x} y={MAP_NODES[routeTo].y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">B</text>
+            <g>
+              <circle cx={MAP_NODES[routeTo].x} cy={MAP_NODES[routeTo].y} r={11} fill="#20C997" stroke="#fff" strokeWidth={2.5} />
+              <text x={MAP_NODES[routeTo].x} y={MAP_NODES[routeTo].y + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#083D33">B</text>
             </g>
           )}
         </g>

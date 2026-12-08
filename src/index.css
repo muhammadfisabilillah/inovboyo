@@ -100,6 +100,14 @@ body {
   animation: blink 1s steps(2) infinite;
 }
 
+.route-dash {
+  animation: route-dash 1.1s linear infinite;
+}
+
+@keyframes route-dash {
+  to { stroke-dashoffset: -32; }
+}
+
 .flame {
   animation: fl 0.35s ease-in-out infinite alternate;
   transform-box: fill-box;
