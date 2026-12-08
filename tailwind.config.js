@@ -9,7 +9,10 @@ export default {
       colors: {
         sier: {
           dark: '#0F1A24',
-          card: '#1E2B38',
+          // Panel abu terang untuk latar kartu. Sebelumnya #1E2B38 (gelap) sehingga
+          // teks sier-dark di atasnya tidak terbaca.
+          card: '#F1F3F5',
+          cardDark: '#1E2B38',
           border: '#E3E6EA',
           teal: '#0B6E78',
           tealLight: '#63E6BE',

@@ -203,8 +203,10 @@ function MapToolbar({
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors',
-          open ? 'bg-sier-teal text-white' : 'bg-sier-card text-sier-dark hover:bg-[#E9ECEF]'
+          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+          open
+            ? 'border-sier-teal bg-sier-teal text-white'
+            : 'border-sier-border bg-[#E9ECEF] text-sier-dark hover:bg-[#DEE2E6]'
         )}
         aria-expanded={open}
       >
@@ -226,26 +228,26 @@ function MapToolbar({
         label="Rute"
       />
 
-      <span className="ml-auto text-[11px] text-sier-gray">
+      <span className="ml-auto hidden text-[11px] text-sier-gray sm:block">
         Klik ikon kejadian atau aset untuk detail
       </span>
 
       {open && (
-        <div className="w-full flex flex-wrap gap-1.5 border-t border-sier-border pt-2 mt-1">
-              {toggleDefs.map(l => (
-                <label
-                  key={l.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-sier-border px-2 py-0.5 text-[11px] cursor-pointer hover:bg-sier-card transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={layers[l.id] !== false}
-                    onChange={e => setLayers({ ...layers, [l.id]: e.target.checked })}
-                    className="w-3.5 h-3.5 rounded border-sier-gray text-sier-teal"
-                  />
-                  {l.label}
-                </label>
-              ))}
+        <div className="mt-1 flex w-full flex-wrap gap-1.5 border-t border-sier-border pt-2">
+          {toggleDefs.map(l => (
+            <label
+              key={l.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sier-border px-2 py-0.5 text-[11px] text-sier-dark cursor-pointer hover:bg-[#F1F3F5] transition-colors"
+            >
+              <input
+                type="checkbox"
+                checked={layers[l.id] !== false}
+                onChange={e => setLayers({ ...layers, [l.id]: e.target.checked })}
+                className="w-3.5 h-3.5 rounded border-sier-gray text-sier-teal"
+              />
+              {l.label}
+            </label>
+          ))}
         </div>
       )}
     </div>
@@ -262,7 +264,7 @@ function ToggleChip({ active, onClick, icon, label }: { active: boolean; onClick
         'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors',
         active
           ? 'border-sier-teal/40 bg-[#E6FCF5] text-sier-teal'
-          : 'border-sier-border bg-white text-sier-gray hover:text-sier-dark hover:bg-sier-card'
+          : 'border-sier-border bg-white text-[#495057] hover:border-sier-gray/60 hover:bg-[#F1F3F5] hover:text-sier-dark'
       )}
     >
       {icon}
