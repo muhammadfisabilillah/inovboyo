@@ -1,6 +1,19 @@
 import type { AssetItem, SIERItem, IncidentItem, IncidentType } from '../types';
 import { SCENARIOS, MAP_NODES, MAP_EDGES, EDGE_WEIGHTS, M_PER_PX } from '../constants';
 
+function reportDetectionTime(item: SIERItem): number | null {
+  if (item.kind === 'inc') return item.start;
+  return item.masalah !== '-' ? -item.age0 : null;
+}
+
+function reportRepairTime(item: SIERItem): { t: number; label: 'Mulai' | 'Selesai' } | null {
+  if (item.submitAt != null && (item.flow === 'Menunggu verifikasi' || item.flow === 'Selesai')) {
+    return { t: item.submitAt, label: 'Selesai' };
+  }
+  if (item.repStart != null) return { t: item.repStart, label: 'Mulai' };
+  return null;
+}
+
 export const SIER09_INITIAL: AssetItem[] = [
   { kind: 'aset', id: 'K-01', lok: 'K-01', jenis: 'Kavling', status: 'Normal', ins: false, age0: 8, pic: 'Bisnis', nama: 'PT Contoh A', kategori: 'Kavling', masalah: '-', flow: 'Normal', off: 0, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -8 },
   { kind: 'aset', id: 'K-02', lok: 'K-02', jenis: 'Pompa', status: 'Gangguan', ins: true, age0: 45, pic: 'Teknik', nama: '', kategori: 'Pompa', masalah: 'Pompa gangguan', flow: 'Terdeteksi', off: 1, sev: 'MEDIUM', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Gangguan']], updAt: -45 },
@@ -181,9 +194,12 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
   lines.push(`   Data diperbarui ≤ 15 menit: ${ages.filter(a => a <= 15).length}/12 · rata-rata ${formatPercent(ages.reduce((a, b) => a + b, 0) / 12)} menit · terlama ${Math.max(...ages)} menit (${as[ages.indexOf(Math.max(...ages))].lok})`);
   lines.push('');
   
-  lines.push('2. KEJADIAN & PENANGANAN');
+  lines.push('2. KRONOLOGI KENDALA (waktu terdeteksi / penugasan / perbaikan)');
   items.filter(x => x.flow !== 'Normal').forEach((it, i) => {
     lines.push(`   ${i + 1}) ${it.id}${it.wo ? ' / ' + it.wo : ''} · ${it.masalah} · ${it.lokCode || it.lok} · keparahan ${getSeverity(it, time)} · status ${it.flow} · PIC ${it.pic}`);
+    const detectedAt = reportDetectionTime(it);
+    const repairedAt = reportRepairTime(it);
+    lines.push(`      Waktu terdeteksi ${detectedAt != null ? formatTime(detectedAt) : '-'} · penugasan ${it.assignedAt != null ? formatTime(it.assignedAt) : '-'} · perbaikan ${repairedAt ? formatTime(repairedAt.t) + ' (' + repairedAt.label + ')' : '-'}`);
     it.log.forEach(([t, s]: [number, string]) => lines.push(`      ${formatTime(t)}  ${s}`));
   });
   lines.push('');

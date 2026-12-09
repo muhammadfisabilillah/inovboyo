@@ -2,6 +2,7 @@ import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader, KPICard, Button, Input } from '../ui';
 import { formatTimeDisplay } from '../../utils/helpers';
 import { getEdgeStates, buildReport, ageOf } from '../../data/initialData';
+import { ReportDownloadButtons } from './ReportDownloadButtons';
 import { useMemo, useState, useRef } from 'react';
 
 export function ReportsTab() {
@@ -64,6 +65,7 @@ export function ReportsTab() {
   };
 
   const efficiency = calculateEfficiency();
+  const snapshot = { items, time, routeFrom, routeTo, edgeStates, generatedBy: user?.name || '-' };
 
   return (
     <div className="space-y-4">
@@ -85,6 +87,11 @@ export function ReportsTab() {
             <Button onClick={generateReport} variant="primary">Susun laporan sekarang</Button>
             <Button onClick={downloadReport} variant="secondary" disabled={!report}>Unduh laporan (.txt)</Button>
             <Button onClick={copyReport} variant="secondary" disabled={!report}>Salin laporan</Button>
+            <ReportDownloadButtons
+              snapshot={snapshot}
+              onExported={() => pushToast('Berkas laporan mulai diunduh.', 'success')}
+              onError={message => pushToast(message, 'error')}
+            />
             {reportTime && <span className="flex items-center text-xs text-sier-gray ml-auto">{reportTime}</span>}
           </div>
           <pre ref={reportRef} className="report-pre bg-sier-dark text-green-300 rounded-lg p-4 h-[400px] overflow-auto whitespace-pre-wrap font-mono text-xs">
