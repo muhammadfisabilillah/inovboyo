@@ -1,6 +1,6 @@
 import { useAppStore } from '../../store/appStore';
 import { Card, CardHeader, Select, Badge, Button } from '../ui';
-import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor } from '../../utils/helpers';
+import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
 import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
 import { ActionButtons } from './ActionButtons';
@@ -85,19 +85,25 @@ export function IncidentsTab() {
                 <th>Keyakinan</th>
                 <th>Status alur</th>
                 <th>PIC</th>
+                <th>Terdeteksi</th>
+                <th>Ditugaskan</th>
+                <th>Perbaikan</th>
                 <th>Data diperbarui</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {filteredItems.length === 0 ? (
-                <tr><td colSpan={9} className="text-center py-8 text-sier-gray">Tidak ada data untuk filter ini.</td></tr>
+                <tr><td colSpan={12} className="text-center py-8 text-sier-gray">Tidak ada data untuk filter ini.</td></tr>
               ) : (
                 filteredItems.map(it => {
                   const age = ageOf(it, time);
                   const kond = it.kind === 'aset' 
                     ? <span style={{ color: getStatusColor(it.status), fontWeight: 600 }}>{it.status}</span>
                     : 'Simulasi';
+                  const det = detectionAt(it);
+                  const asg = it.assignedAt != null ? formatOptionalTime(it.assignedAt) : '-';
+                  const rep = repairAt(it);
                   
                   return (
                     <tr key={it.id}>
@@ -118,6 +124,16 @@ export function IncidentsTab() {
                       <td>{it.conf ? formatPercent(it.conf) : <span className="text-sier-gray">data</span>}</td>
                       <td><Badge variant={getFlowBadgeClass(it.flow) as any}>{it.flow}</Badge></td>
                       <td>{it.pic}</td>
+                      <td className="whitespace-nowrap tabular-nums">{det != null ? formatOptionalTime(det) : '-'}</td>
+                      <td className="whitespace-nowrap tabular-nums">{asg}</td>
+                      <td className="whitespace-nowrap tabular-nums">
+                        {rep ? (
+                          <>
+                            {formatOptionalTime(rep.t)}
+                            <span className="block text-[10px] text-sier-gray">{rep.label}</span>
+                          </>
+                        ) : '-'}
+                      </td>
                       <td style={{ color: age <= 15 ? '#2F9E44' : '#C92A2A', fontWeight: 600 }}>
                         {age} mnt lalu{age > 15 ? ' · usang' : ''}
                       </td>

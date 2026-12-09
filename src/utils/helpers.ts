@@ -58,3 +58,24 @@ export function timeAgo(minutes: number): string {
   const mins = minutes % 60;
   return mins > 0 ? `${hours} jam ${mins} mnt lalu` : `${hours} jam lalu`;
 }
+
+// Tampilkan jam "HH:MM" atau "-" bila waktu belum tercatat.
+export function formatOptionalTime(t: number | null | undefined): string {
+  if (t == null) return '-';
+  return formatTimeDisplay(t);
+}
+
+// Waktu terdeteksi: kejadian memakai `start`, aset bermasalah memakai usia awal data (`age0`).
+export function detectionAt(item: SIERItem): number | null {
+  if (item.kind === 'inc') return item.start;
+  return item.masalah !== '-' ? -item.age0 : null;
+}
+
+// Waktu perbaikan: selesai bila foto bukti sudah dikirim/disetujui, selain itu waktu mulai penanganan.
+export function repairAt(item: SIERItem): { t: number; label: 'Mulai' | 'Selesai' } | null {
+  if (item.submitAt != null && (item.flow === 'Menunggu verifikasi' || item.flow === 'Selesai')) {
+    return { t: item.submitAt, label: 'Selesai' };
+  }
+  if (item.repStart != null) return { t: item.repStart, label: 'Mulai' };
+  return null;
+}
