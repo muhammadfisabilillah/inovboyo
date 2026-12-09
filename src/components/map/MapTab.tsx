@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Layers, Eye, EyeOff, Route, MapPin } from 'lucide-react';
-import { Card, CardHeader, Button, Badge, SeverityBadge } from '../ui';
+import { Eye, EyeOff, Layers, MapPin, Route as RouteIcon } from 'lucide-react';
+import { Badge, Button, SeverityBadge } from '../ui';
 import { useAppStore } from '../../store/appStore';
 import { SCENARIOS, LAYERS } from '../../constants';
 import { getEdgeStates, ageOf, getIncidentModel } from '../../data/initialData';
@@ -16,9 +16,7 @@ type LayerState = Record<string, boolean>;
 
 export function MapTab() {
   const { activeTab, items, time, selectedId, selectItem, routeFrom, routeTo, addIncident, autoSensor, toggleAutoSensor } = useAppStore();
-  const [layers, setLayers] = useState<LayerState>(() =>
-    Object.fromEntries(LAYERS.map(l => [l.id, l.defaultOn]))
-  );
+  const [layers, setLayers] = useState<LayerState>(() => Object.fromEntries(LAYERS.map(layer => [layer.id, layer.defaultOn])));
   // Peta default bersih: status aset (kartu) & rute disembunyikan, ditampilkan saat dipilih
   // dari toolbar atau saat aset/kejadian diklik. Membuat peta tidak penuh teks.
   const [showAssetCards, setShowAssetCards] = useState(false);
@@ -36,7 +34,7 @@ export function MapTab() {
 
   const onMapClick = (id: string | null) => {
     selectItem(id);
-    const hit = id ? items.find(x => x.id === id) : undefined;
+    const hit = id ? items.find(item => item.id === id) : undefined;
     setFocusInc(hit && hit.kind === 'inc' ? hit.id : null);
     if (id) {
       setShowAssetCards(true);
@@ -44,51 +42,71 @@ export function MapTab() {
     }
   };
 
-  const focusItem = focusInc ? items.find(x => x.id === focusInc) : undefined;
+  const focusItem = focusInc ? items.find(item => item.id === focusInc) : undefined;
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start">
-      {/* ===== Peta ===== */}
-      <div className="space-y-3 min-w-0">
-        <MapToolbar
-          layers={layers}
-          setLayers={setLayers}
-          showAssetCards={showAssetCards}
-          setShowAssetCards={setShowAssetCards}
-          showRoute={showRoute}
-          setShowRoute={setShowRoute}
-        />
-        <div className="map-wrap rounded-xl border border-sier-border overflow-hidden shadow-[0_10px_30px_-22px_rgba(11,47,54,0.5)]">
-          <SvgMap
-            items={items}
-            time={time}
-            selectedId={selectedId}
-            selectItem={onMapClick}
-            layers={effectiveLayers}
-            routeFrom={routeFrom}
-            routeTo={routeTo}
-          />
+    <div className="mx-auto max-w-[1600px] space-y-4 pb-8">
+      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
+        <div className="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-teal-100/10 text-teal-200"><MapPin className="h-5 w-5" /></span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-100">Peta &amp; kejadian</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Kondisi kawasan &amp; respons ruas</h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-300">Klik ikon kejadian atau aset pada peta untuk melihat detail, dampak ruas, dan rute alternatif.</p>
+            </div>
+          </div>
         </div>
-        <MapLegend />
-      </div>
+      </section>
 
-      {/* ===== Sidebar ===== */}
-      <div className="map-side-panel space-y-3 min-w-0">
-        {focusItem ? (
-          <SelectedIncidentCard
-            item={focusItem}
-            time={time}
-            onClose={() => { setFocusInc(null); selectItem(null); }}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-3">
+          <MapToolbar
+            layers={layers}
+            setLayers={setLayers}
+            showAssetCards={showAssetCards}
+            setShowAssetCards={setShowAssetCards}
+            showRoute={showRoute}
+            setShowRoute={setShowRoute}
           />
-        ) : (
-          <SummaryCard items={items} time={time} />
-        )}
-        <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
-        <VerificationQueueCard />
-        <ActiveIncidentsList onSelectIncident={id => { setFocusInc(id); }} />
-        <AssetDetailPanel />
-        <RoutePanel />
+          <MapStage focusItem={focusItem}>
+            <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
+          </MapStage>
+          <MapLegend />
+        </div>
+
+        <div className="min-w-0 space-y-3">
+          {focusItem ? (
+            <SelectedIncidentCard item={focusItem} time={time} onClose={() => { setFocusInc(null); selectItem(null); }} />
+          ) : (
+            <SummaryCard items={items} time={time} />
+          )}
+          <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
+          <VerificationQueueCard />
+          <ActiveIncidentsList onSelectIncident={id => { setFocusInc(id); }} />
+          <AssetDetailPanel />
+          <RoutePanel />
+        </div>
       </div>
+    </div>
+  );
+}
+
+// ===== Bingkai peta =====
+function MapStage({ children, focusItem }: { children: React.ReactNode; focusItem?: SIERItem }) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-slate-200 shadow-[0_16px_40px_-28px_rgba(11,47,54,0.55)]">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Peta kawasan SIER
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
+          {focusItem?.kind === 'inc' ? `${SCENARIOS[focusItem.type]?.judul ?? 'Kejadian'} dipilih` : 'Skema, tidak berskala'}
+        </span>
+      </div>
+      <div className="map-wrap bg-[#DFE9E4]">{children}</div>
     </div>
   );
 }
@@ -100,76 +118,71 @@ function SelectedIncidentCard({ item, time, onClose }: { item: SIERItem; time: n
   if (!cfg || !model) return null;
 
   return (
-    <Card className="border-sier-teal/40 ring-1 ring-sier-teal/15">
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <article className="overflow-hidden rounded-xl border border-teal-300 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.06)] ring-1 ring-teal-200/60">
+      <div className="flex items-start justify-between gap-3 border-b border-teal-100 bg-teal-50/60 px-4 py-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-sier-gray">Kejadian terpilih</p>
-          <h3 className="truncate text-sm font-bold text-sier-dark">{cfg.ic} {cfg.judul}</h3>
-          <p className="text-[11px] text-sier-gray">{cfg.lok}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">Kejadian terpilih</p>
+          <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-900"><span aria-hidden="true">{cfg.ic}</span> {cfg.judul}</h3>
+          <p className="text-[11px] text-slate-500">{cfg.lok}</p>
         </div>
-        <button onClick={onClose} className="text-[11px] font-medium text-sier-gray hover:text-sier-dark" aria-label="Tutup kejadian terpilih">
-          Tutup
-        </button>
+        <button onClick={onClose} className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-white hover:text-slate-800" aria-label="Tutup kejadian terpilih">Tutup</button>
       </div>
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-sier-card px-2 py-2">
-          <dt className="text-[10px] text-sier-gray">Keparahan</dt>
-          <dd className="mt-0.5"><SeverityBadge level={model.lv} size="sm" /></dd>
+      <dl className="grid grid-cols-3 gap-2 p-4">
+        <div className="rounded-lg bg-slate-50 px-2 py-2 text-center">
+          <dt className="text-[10px] text-slate-500">Keparahan</dt>
+          <dd className="mt-1"><SeverityBadge level={model.lv} size="sm" /></dd>
         </div>
-        <div className="rounded-lg bg-sier-card px-2 py-2">
-          <dt className="text-[10px] text-sier-gray">Keyakinan</dt>
-          <dd className="mt-0.5 text-sm font-bold text-sier-dark">{Math.round((item.kind === 'inc' ? (item.conf || 0) : 0) * 100)}%</dd>
+        <div className="rounded-lg bg-slate-50 px-2 py-2 text-center">
+          <dt className="text-[10px] text-slate-500">Keyakinan</dt>
+          <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900">{Math.round((item.kind === 'inc' ? (item.conf || 0) : 0) * 100)}%</dd>
         </div>
-        <div className="rounded-lg bg-sier-card px-2 py-2">
-          <dt className="text-[10px] text-sier-gray">Data</dt>
-          <dd className="mt-0.5 text-sm font-bold text-sier-dark">{ageOf(item, time)} mnt</dd>
+        <div className="rounded-lg bg-slate-50 px-2 py-2 text-center">
+          <dt className="text-[10px] text-slate-500">Data</dt>
+          <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900">{ageOf(item, time)} mnt</dd>
         </div>
       </dl>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
         <Badge variant={getFlowBadgeClass(item.flow) as never} size="sm">{item.flow}</Badge>
-        <span className="inline-flex items-center gap-1 text-[11px] text-sier-gray">
-          <MapPin className="w-3 h-3" /> rute diarahkan ke {cfg.dest}
-        </span>
+        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500"><RouteIcon className="h-3 w-3" /> rute diarahkan ke {cfg.dest}</span>
       </div>
-    </Card>
+    </article>
   );
 }
 
 // ===== Ringkasan =====
 function SummaryCard({ items, time }: { items: ReturnType<typeof useAppStore.getState>['items']; time: number }) {
-  const assets = items.filter(x => x.kind === 'aset');
-  const incidents = items.filter(x => x.kind === 'inc' && x.flow !== 'Selesai');
+  const assets = items.filter(item => item.kind === 'aset');
+  const incidents = items.filter(item => item.kind === 'inc' && item.flow !== 'Selesai');
   const edgeStates = getEdgeStates(items, time);
-
-  const badAssets = assets.filter(x => x.flow !== 'Normal' && x.flow !== 'Selesai').length;
+  const badAssets = assets.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai').length;
   const statusCounts = {
-    Waspada: assets.filter(x => x.status === 'Waspada').length,
-    Gangguan: assets.filter(x => x.status === 'Gangguan').length,
-    Padam: assets.filter(x => x.status === 'Padam').length,
+    Waspada: assets.filter(item => item.status === 'Waspada').length,
+    Gangguan: assets.filter(item => item.status === 'Gangguan').length,
+    Padam: assets.filter(item => item.status === 'Padam').length,
   };
-  const staleCount = assets.filter(a => ageOf(a, time) > 15).length;
-  const closedRoads = Object.values(edgeStates).filter(s => s === 'tutup').length;
-
-  const rows = [
-    { label: 'Aset dengan insiden aktif', value: `${badAssets} / ${assets.length}` },
-    { label: 'Waspada / Gangguan / Padam', value: `${statusCounts.Waspada} / ${statusCounts.Gangguan} / ${statusCounts.Padam}` },
-    { label: 'Data usang (> 15 menit)', value: `${staleCount} / ${assets.length}` },
-    { label: 'Kejadian simulasi aktif', value: String(incidents.length) },
-    { label: 'Ruas ditutup', value: String(closedRoads) },
-  ];
+  const staleCount = assets.filter(asset => ageOf(asset, time) > 15).length;
+  const closedRoads = Object.values(edgeStates).filter(status => status === 'tutup').length;
 
   return (
-    <Card>
-      <CardHeader title="Ringkasan kawasan" />
-      <dl className="space-y-1.5">
-        {rows.map(r => (
-          <div key={r.label} className="flex items-baseline justify-between gap-3">
-            <dt className="text-xs text-sier-gray">{r.label}</dt>
-            <dd className="text-sm font-bold text-sier-dark tabular-nums">{r.value}</dd>
-          </div>
-        ))}
+    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+      <div className="border-b border-slate-100 px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-900">Ringkasan kawasan</h2>
+        <p className="text-[11px] text-slate-500">Gambaran cepat kondisi saat ini</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 p-3">
+        <MiniMetric label="Aset bermasalah" value={`${badAssets}/${assets.length}`} tone={badAssets ? 'amber' : 'green'} />
+        <MiniMetric label="Kejadian aktif" value={String(incidents.length)} tone={incidents.length ? 'red' : 'green'} />
+        <MiniMetric label="Ruas ditutup" value={String(closedRoads)} tone={closedRoads ? 'red' : 'green'} />
+        <MiniMetric label="Data usang" value={`${staleCount}/${assets.length}`} tone={staleCount ? 'amber' : 'green'} />
+      </div>
+      <dl className="space-y-1.5 border-t border-slate-100 px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Aset dengan insiden aktif</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{badAssets} / {assets.length}</dd></div>
+        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Waspada / Gangguan / Padam</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{statusCounts.Waspada} / {statusCounts.Gangguan} / {statusCounts.Padam}</dd></div>
+        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Data usang (&gt; 15 menit)</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{staleCount} / {assets.length}</dd></div>
+        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Kejadian simulasi aktif</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{incidents.length}</dd></div>
+        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Ruas ditutup</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{closedRoads}</dd></div>
       </dl>
-    </Card>
+    </article>
   );
 }
 
@@ -178,14 +191,13 @@ function MapToolbar({
   layers, setLayers, showAssetCards, setShowAssetCards, showRoute, setShowRoute,
 }: {
   layers: LayerState;
-  setLayers: (v: LayerState) => void;
+  setLayers: (value: LayerState) => void;
   showAssetCards: boolean;
-  setShowAssetCards: (v: boolean) => void;
+  setShowAssetCards: (value: boolean) => void;
   showRoute: boolean;
-  setShowRoute: (v: boolean) => void;
+  setShowRoute: (value: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-
   // Tombol status aset & rute memakai state sendiri; sisanya dari LAYERS.
   const toggleDefs = [
     { id: 'Bangunan', label: 'Gudang' },
@@ -198,54 +210,28 @@ function MapToolbar({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sier-border bg-white p-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors',
-          open
-            ? 'border-sier-teal bg-sier-teal text-white'
-            : 'border-sier-border bg-[#E9ECEF] text-sier-dark hover:bg-[#DEE2E6]'
+          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition',
+          open ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
         )}
         aria-expanded={open}
       >
-        <Layers className="w-3.5 h-3.5" /> Lapisan peta
+        <Layers className="h-3.5 w-3.5" /> Lapisan peta
       </button>
-
-      <span className="mx-1 h-5 w-px bg-sier-border" aria-hidden />
-
-      <ToggleChip
-        active={showAssetCards}
-        onClick={() => setShowAssetCards(!showAssetCards)}
-        icon={showAssetCards ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-        label="Status aset"
-      />
-      <ToggleChip
-        active={showRoute}
-        onClick={() => setShowRoute(!showRoute)}
-        icon={<Route className="w-3.5 h-3.5" />}
-        label="Rute"
-      />
-
-      <span className="ml-auto hidden text-[11px] text-sier-gray sm:block">
-        Klik ikon kejadian atau aset untuk detail
-      </span>
-
+      <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
+      <ToggleChip active={showAssetCards} onClick={() => setShowAssetCards(!showAssetCards)} icon={showAssetCards ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />} label="Status aset" />
+      <ToggleChip active={showRoute} onClick={() => setShowRoute(!showRoute)} icon={<RouteIcon className="h-3.5 w-3.5" />} label="Rute" />
+      <span className="ml-auto hidden text-[11px] text-slate-400 sm:block">Klik ikon kejadian atau aset untuk detail</span>
       {open && (
-        <div className="mt-1 flex w-full flex-wrap gap-1.5 border-t border-sier-border pt-2">
-          {toggleDefs.map(l => (
-            <label
-              key={l.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sier-border px-2 py-0.5 text-[11px] text-sier-dark cursor-pointer hover:bg-[#F1F3F5] transition-colors"
-            >
-              <input
-                type="checkbox"
-                checked={layers[l.id] !== false}
-                onChange={e => setLayers({ ...layers, [l.id]: e.target.checked })}
-                className="w-3.5 h-3.5 rounded border-sier-gray text-sier-teal"
-              />
-              {l.label}
+        <div className="mt-1 flex w-full flex-wrap gap-1.5 border-t border-slate-100 pt-2">
+          {toggleDefs.map(layer => (
+            <label key={layer.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-2 py-0.5 text-[11px] text-slate-700 transition hover:bg-slate-50">
+              <input type="checkbox" checked={layers[layer.id] !== false} onChange={event => setLayers({ ...layers, [layer.id]: event.target.checked })} className="h-3.5 w-3.5 rounded border-slate-300 text-teal-700" />
+              {layer.label}
             </label>
           ))}
         </div>
@@ -261,10 +247,8 @@ function ToggleChip({ active, onClick, icon, label }: { active: boolean; onClick
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors',
-        active
-          ? 'border-sier-teal/40 bg-[#E6FCF5] text-sier-teal'
-          : 'border-sier-border bg-white text-[#495057] hover:border-sier-gray/60 hover:bg-[#F1F3F5] hover:text-sier-dark'
+        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition',
+        active ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800',
       )}
     >
       {icon}
@@ -280,20 +264,20 @@ const LEGEND = [
   { label: 'Macet', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#E8590C' }} /> },
   { label: 'Ditutup', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#E03131' }} /> },
   { label: 'Rute', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#20C997' }} /> },
-  { label: 'Aset', swatch: <span className="h-3 w-3 rounded-[3px] border-2 border-sier-green bg-white" /> },
-  { label: 'Kejadian', swatch: <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-sier-orange bg-white text-[7px]">!</span> },
-  { label: 'PJU padam', swatch: <span className="h-3 w-3 rounded-full border border-[#C92A2A] bg-[#C92A2A]" /> },
-  { label: 'PJU menyala', swatch: <span className="h-3 w-3 rounded-full border border-[#B89100] bg-[#FFE066]" /> },
+  { label: 'Aset', swatch: <span className="h-3 w-3 rounded-[3px] border-2 border-emerald-600 bg-white" /> },
+  { label: 'Kejadian', swatch: <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-orange-500 bg-white text-[7px]">!</span> },
+  { label: 'PJU padam', swatch: <span className="h-3 w-3 rounded-full border border-red-700 bg-red-700" /> },
+  { label: 'PJU menyala', swatch: <span className="h-3 w-3 rounded-full border border-yellow-600 bg-[#FFE066]" /> },
 ];
 
 function MapLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-sier-border bg-white px-3 py-2">
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-sier-gray">Legenda</span>
-      {LEGEND.map(l => (
-        <span key={l.label} className="inline-flex items-center gap-1.5 text-[11px] text-sier-dark">
-          {l.swatch}
-          {l.label}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2">
+      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Legenda</span>
+      {LEGEND.map(entry => (
+        <span key={entry.label} className="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
+          {entry.swatch}
+          {entry.label}
         </span>
       ))}
     </div>
@@ -307,42 +291,43 @@ function ScenarioTriggerPanel({ addIncident, autoSensor, toggleAutoSensor }: {
   toggleAutoSensor: (enabled: boolean) => void;
 }) {
   const scenarios = [
-    { id: 'banjir', ic: '🌊', label: 'Banjir Jl. 1', where: 'K-11', color: 'bg-blue-50 text-blue-800 border-blue-200' },
-    { id: 'kecelakaan', ic: '🚧', label: 'Kecelakaan', where: 'simpang K-06', color: 'bg-red-50 text-red-800 border-red-200' },
-    { id: 'kemacetan', ic: '🚗', label: 'Kemacetan', where: 'Jl. utama', color: 'bg-amber-50 text-amber-800 border-amber-200' },
-    { id: 'kebakaran', ic: '🔥', label: 'Kebakaran', where: 'K-08', color: 'bg-orange-50 text-orange-800 border-orange-200' },
+    { id: 'banjir', ic: '🌊', label: 'Banjir Jl. 1', where: 'K-11', color: 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100' },
+    { id: 'kecelakaan', ic: '🚧', label: 'Kecelakaan', where: 'simpang K-06', color: 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100' },
+    { id: 'kemacetan', ic: '🚗', label: 'Kemacetan', where: 'Jl. utama', color: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' },
+    { id: 'kebakaran', ic: '🔥', label: 'Kebakaran', where: 'K-08', color: 'border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100' },
   ];
 
   return (
-    <Card>
-      <CardHeader title="Picu kejadian simulasi" />
-      <div className="grid grid-cols-2 gap-2">
-        {scenarios.map(s => (
-          <Button
-            key={s.id}
-            variant="secondary"
-            className={cn('h-auto flex-col items-start gap-0.5 px-2.5 py-2 text-left', s.color)}
-            onClick={() => addIncident(s.id as keyof typeof SCENARIOS)}
-          >
-            <span className="text-[13px] font-semibold leading-tight">{s.ic} {s.label}</span>
-            <span className="text-[10px] font-normal opacity-75">{s.where}</span>
+    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+      <div className="border-b border-slate-100 px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-900">Picu kejadian simulasi</h2>
+        <p className="text-[11px] text-slate-500">Uji alur respons tanpa menunggu kejadian nyata</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 p-3">
+        {scenarios.map(scenario => (
+          <Button key={scenario.id} variant="secondary" className={cn('h-auto flex-col items-start gap-0.5 px-2.5 py-2 text-left', scenario.color)} onClick={() => addIncident(scenario.id as keyof typeof SCENARIOS)}>
+            <span className="text-[13px] font-semibold leading-tight">{scenario.ic} {scenario.label}</span>
+            <span className="text-[10px] font-normal opacity-75">{scenario.where}</span>
           </Button>
         ))}
       </div>
-      <label className="mt-3 flex items-start gap-2 cursor-pointer border-t border-sier-border pt-3">
-        <input
-          type="checkbox"
-          checked={autoSensor}
-          onChange={e => toggleAutoSensor(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-sier-border text-sier-teal"
-        />
+      <label className="flex cursor-pointer items-start gap-2 border-t border-slate-100 px-4 py-3">
+        <input type="checkbox" checked={autoSensor} onChange={event => toggleAutoSensor(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-700" />
         <span>
-          <span className="block text-xs font-medium text-sier-dark">Pembaruan otomatis sensor</span>
-          <span className="block text-[11px] text-sier-gray leading-snug">
-            {autoSensor ? 'Aktif — data diperbarui tiap 5 menit.' : 'Mati — data usang terus bertambah.'}
-          </span>
+          <span className="block text-xs font-medium text-slate-800">Pembaruan otomatis sensor</span>
+          <span className="block text-[11px] leading-snug text-slate-500">{autoSensor ? 'Aktif — data diperbarui tiap 5 menit.' : 'Mati — data usang terus bertambah.'}</span>
         </span>
       </label>
-    </Card>
+    </article>
+  );
+}
+
+function MiniMetric({ label, value, tone }: { label: string; value: string; tone: 'red' | 'amber' | 'green' }) {
+  const toneClass = tone === 'red' ? 'text-rose-700' : tone === 'amber' ? 'text-amber-700' : 'text-emerald-700';
+  return (
+    <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2">
+      <p className={cn('text-base font-semibold tabular-nums', toneClass)}>{value}</p>
+      <p className="text-[10px] leading-tight text-slate-500">{label}</p>
+    </div>
   );
 }

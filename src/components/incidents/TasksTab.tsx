@@ -1,32 +1,57 @@
+import { useMemo } from 'react';
+import { ClipboardCheck, Clock3, FileCheck2, ShieldCheck, Wrench } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, Badge, Button } from '../ui';
+import { Badge, Button } from '../ui';
 import { formatTimeDisplay, getFlowBadgeClass, getSeverityColor } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
 import { ActionButtons } from './ActionButtons';
-import { useMemo } from 'react';
 
 export function TasksTab() {
   const { items, user, time, activeTab, openReview } = useAppStore();
-
   const isPic = user && ['Teknik', 'Keamanan', 'Lingkungan', 'Bisnis'].includes(user.role);
-  const wos = useMemo(() => items.filter(x => x.wo && (!isPic || x.pic === user?.role)), [items, isPic, user]);
-  const done = useMemo(() => items.filter(x => x.flow === 'Selesai' && x.photo), [items]);
-  const queue = useMemo(() => items.filter(x => x.flow === 'Menunggu verifikasi'), [items]);
+  const wos = useMemo(() => items.filter(item => item.wo && (!isPic || item.pic === user?.role)), [items, isPic, user]);
+  const queue = useMemo(() => items.filter(item => item.flow === 'Menunggu verifikasi' && (!isPic || item.pic === user?.role)), [items, isPic, user]);
+  const done = useMemo(() => items.filter(item => item.flow === 'Selesai' && item.photo && (!isPic || item.pic === user?.role)), [items, isPic, user]);
+  const activeCount = wos.filter(item => item.flow !== 'Selesai' && item.flow !== 'Menunggu verifikasi').length;
 
   if (activeTab !== 't-tugas') return null;
 
   return (
-    <div className="space-y-4">
-      {/* Tasks Table */}
-      <Card>
-        <CardHeader title="Tugas PIC" />
-        <div className="text-sm text-sier-gray mb-4">
-          {isPic 
-            ? `Masuk sebagai <b>${user?.name}</b>: menampilkan tugas unit ${user?.role}. Klik <b>Mulai penanganan</b> saat tiba, lalu <b>Unggah foto perbaikan</b>. Tugas selesai setelah Command Center menyetujui foto.`
-            : 'Menampilkan semua tugas. Hanya PIC unit yang ditugaskan yang dapat menyelesaikan tugas.'
-          }
+    <div className="mx-auto max-w-[1480px] space-y-5 pb-8">
+      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-6 text-white shadow-sm sm:px-8">
+        <div className="pointer-events-none absolute -right-14 -top-20 h-72 w-72 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/20 bg-teal-100/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-100">
+              <ClipboardCheck className="h-3.5 w-3.5" /> Pelaksanaan lapangan
+            </div>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Tugas PIC</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+              {isPic
+                ? `Masuk sebagai ${user?.name}: tugas unit ${user?.role}. Mulai penanganan saat tiba, lalu kirim foto bukti untuk diverifikasi Command Center.`
+                : 'Pantau tugas seluruh unit. Hanya PIC unit yang ditugaskan dapat memperbarui dan menyelesaikan tugas.'}
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <Summary value={wos.length} label="Ditugaskan" />
+            <Summary value={activeCount} label="Ditangani" />
+            <Summary value={queue.length} label="Verifikasi" />
+          </div>
         </div>
-        
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+          <div className="flex items-center gap-2">
+            <Wrench className="h-4 w-4 text-teal-700" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Daftar penugasan</h2>
+              <p className="text-[11px] text-slate-500">Tugas dan status tindak lanjut</p>
+            </div>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{wos.length} tugas</span>
+        </div>
         <div className="overflow-x-auto">
           <table>
             <thead>
@@ -43,77 +68,101 @@ export function TasksTab() {
             </thead>
             <tbody>
               {wos.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-8 text-sier-gray">Belum ada tugas. Tugas dibuat otomatis setelah operator memverifikasi kendala.</td></tr>
+                <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">Belum ada tugas. Tugas dibuat otomatis setelah operator memverifikasi kendala.</td></tr>
               ) : (
-                wos.map(it => (
-                  <tr key={it.id}>
-                    <td><strong>{it.wo}</strong></td>
-                    <td>{it.lokCode || it.lok}</td>
-                    <td>{it.masalah}</td>
-                    <td><span className="px-2 py-1 rounded-full text-xs font-semibold" style={{ background: `${getSeverityColor(getSeverity(it, time))}20`, color: getSeverityColor(getSeverity(it, time)) }}>{getSeverity(it, time)}</span></td>
-                    <td>{it.pic}</td>
-                    <td><Badge variant={getFlowBadgeClass(it.flow) as any}>{it.flow}</Badge></td>
-                    <td>{formatTimeDisplay(it.assignedAt || 0)}</td>
+                wos.map(item => (
+                  <tr key={item.id}>
+                    <td><strong>{item.wo}</strong></td>
+                    <td>{item.lokCode || item.lok}</td>
+                    <td>{item.masalah}</td>
                     <td>
-                      <ActionButtons item={it} />
+                      <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${getSeverityColor(getSeverity(item, time))}20`, color: getSeverityColor(getSeverity(item, time)) }}>
+                        {getSeverity(item, time)}
+                      </span>
                     </td>
+                    <td>{item.pic}</td>
+                    <td><Badge variant={getFlowBadgeClass(item.flow) as any}>{item.flow}</Badge></td>
+                    <td className="whitespace-nowrap">{formatTimeDisplay(item.assignedAt || 0)}</td>
+                    <td><ActionButtons item={item} /></td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-      </Card>
+      </section>
 
-      {/* Verification Queue */}
-      <Card>
-        <CardHeader title="Antrean verifikasi perbaikan (Command Center)" />
-        {queue.length === 0 ? (
-          <div className="text-center py-8 text-sier-gray">Tidak ada foto perbaikan yang menunggu verifikasi.</div>
-        ) : (
-          <div className="space-y-3">
-            {queue.map(it => (
-              <div key={it.id} className="border border-sier-border rounded-lg p-3">
-                <div className="flex gap-3">
-                  {it.photo && <img src={it.photo} alt="Foto bukti" className="w-20 h-14 object-cover rounded" />}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sier-dark">{it.wo} · {it.masalah} · {it.lokCode || it.lok}</p>
-                    <p className="text-xs text-sier-gray">Dikirim {it.by} · {formatTimeDisplay(it.submitAt || 0)}</p>
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <article className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-amber-100 bg-amber-50/60 px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-2">
+              <Clock3 className="h-4 w-4 text-amber-700" />
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Antrean verifikasi</h2>
+                <p className="text-[11px] text-slate-500">Foto bukti yang dikirim PIC</p>
+              </div>
+            </div>
+            <Badge variant="warning">{queue.length} menunggu</Badge>
+          </div>
+          <div className="space-y-3 p-4">
+            {queue.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">Tidak ada foto perbaikan yang menunggu verifikasi.</p>
+            ) : (
+              queue.map(item => (
+                <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 sm:flex-row sm:items-center">
+                  {item.photo && <img src={item.photo} alt="Foto bukti" className="h-16 w-24 rounded-md object-cover" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-800">{item.wo} · {item.masalah}</p>
+                    <p className="text-xs text-slate-500">{item.lokCode || item.lok} · Dikirim {item.by} · {formatTimeDisplay(item.submitAt || 0)}</p>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <Badge variant="warning">Menunggu</Badge>
-                    <Button size="sm" variant="primary" onClick={() => openReview(it.id)}>Tinjau &amp; verifikasi</Button>
+                  <Button size="sm" variant="primary" onClick={() => openReview(item.id)}>Tinjau &amp; verifikasi</Button>
+                </div>
+              ))
+            )}
+          </div>
+        </article>
+
+        <article className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/60 px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-emerald-700" />
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Riwayat perbaikan &amp; foto bukti</h2>
+                <p className="text-[11px] text-slate-500">Disetujui Command Center</p>
+              </div>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700">{done.length} selesai</span>
+          </div>
+          <div className="max-h-[440px] space-y-3 overflow-auto p-4">
+            {done.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">Belum ada perbaikan yang disetujui Command Center.</p>
+            ) : (
+              done.map(item => (
+                <div key={item.id} className="grid grid-cols-[64px_1fr] gap-3 rounded-lg border border-slate-200 p-3">
+                  <img src={item.photo} alt={`Foto bukti ${item.wo}`} className="h-12 w-16 rounded object-cover" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">{item.wo} · {item.lokCode || item.lok}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.masalah}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">Foto oleh {item.by} · {formatTimeDisplay(item.submitAt || 0)}</p>
+                    <p className="text-[11px] text-emerald-700"><ShieldCheck className="mr-1 inline h-3 w-3" />Disetujui {item.approvedBy} · {formatTimeDisplay(item.closedAt || 0)}</p>
+                    {item.rejects && <p className="mt-1 text-[11px] text-amber-700">Pernah ditolak {item.rejects}×</p>}
+                    {item.note && <p className="mt-1 text-xs text-slate-500">{item.note}</p>}
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
-        )}
-      </Card>
+        </article>
+      </section>
+    </div>
+  );
+}
 
-      {/* History */}
-      <Card>
-        <CardHeader title="Riwayat perbaikan &amp; foto bukti" />
-        {done.length === 0 ? (
-          <div className="text-center py-8 text-sier-gray">Belum ada perbaikan yang disetujui Command Center.</div>
-        ) : (
-          <div className="space-y-3">
-            {done.map(it => (
-              <div key={it.id} className="grid grid-cols-[56px_1fr] gap-3 p-3 border border-sier-border rounded-lg bg-white">
-                <img src={it.photo} alt={`Foto bukti ${it.wo}`} className="w-14 h-10 object-cover rounded" />
-                <div>
-                  <p className="font-medium text-sier-dark">{it.wo} · {it.lokCode || it.lok}</p>
-                  <p className="text-xs text-sier-gray">{it.masalah}</p>
-                  <p className="text-xs text-sier-gray">Foto oleh {it.by} · {formatTimeDisplay(it.submitAt || 0)}</p>
-                  <p className="text-xs text-sier-green">Disetujui {it.approvedBy} · {formatTimeDisplay(it.closedAt || 0)}</p>
-                  {it.rejects && <p className="text-xs text-sier-amber">Pernah ditolak {it.rejects}×</p>}
-                  {it.note && <p className="text-xs text-sier-gray mt-1">{it.note}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+function Summary({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="min-w-[72px] rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+      <p className="text-lg font-semibold tabular-nums text-white">{value}</p>
+      <p className="text-[10px] text-slate-400">{label}</p>
     </div>
   );
 }

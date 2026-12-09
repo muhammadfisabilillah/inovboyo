@@ -1,170 +1,255 @@
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpRight,
+  BarChart3,
+  CheckCircle2,
+  Clock3,
+  Download,
+  FileBarChart2,
+  FileText,
+  Gauge,
+  RotateCcw,
+  Sparkles,
+  Timer,
+  TriangleAlert,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useAppStore } from '../../store/appStore';
-import { Card, CardHeader, KPICard, Button, Input } from '../ui';
-import { formatTimeDisplay } from '../../utils/helpers';
-import { getEdgeStates, buildReport, ageOf } from '../../data/initialData';
+import { getEdgeStates, buildReport, ageOf, formatTime } from '../../data/initialData';
 import { ReportDownloadButtons } from './ReportDownloadButtons';
-import { useMemo, useState, useRef } from 'react';
+import { Input } from '../ui';
 
 export function ReportsTab() {
   const { items, time, routeFrom, routeTo, activeTab, user, pushToast } = useAppStore();
-  const [report, setReport] = useState('');
-  const [reportTime, setReportTime] = useState('');
   const [manualInputs, setManualInputs] = useState<Record<string, string>>({});
   const [dashcamInputs, setDashcamInputs] = useState<Record<string, string>>({});
-  const reportRef = useRef<HTMLPreElement>(null);
-
   const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
-  const assets = items.filter(x => x.kind === 'aset');
-  const ages = assets.map(a => ageOf(a, time));
-  const countAset = (status: string) => assets.filter(x => x.status === status).length;
+  const assets = useMemo(() => items.filter(x => x.kind === 'aset'), [items]);
+  const ages = assets.map(asset => ageOf(asset, time));
+  const staleCount = ages.filter(age => age > 15).length;
+  const activeAssetCount = assets.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai').length;
+  const activeIncidentCount = items.filter(item => item.kind === 'inc' && item.flow !== 'Selesai').length;
+  const closedRoadCount = Object.values(edgeStates).filter(status => status === 'tutup').length;
+  const countAset = (status: string) => assets.filter(item => item.kind === 'aset' && item.status === status).length;
+
+  const efficiency = useMemo(() => {
+    const values = (inputs: Record<string, string>) => Object.values(inputs)
+      .map(value => Number(value))
+      .filter(value => Number.isFinite(value) && value >= 0);
+    const manual = values(manualInputs);
+    const dashcam = values(dashcamInputs);
+    if (!manual.length || !dashcam.length) return null;
+    const avgManual = manual.reduce((sum, value) => sum + value, 0) / manual.length;
+    const avgDashcam = dashcam.reduce((sum, value) => sum + value, 0) / dashcam.length;
+    const eff = avgManual === 0 ? null : ((avgManual - avgDashcam) / avgManual) * 100;
+    return { avgManual, avgDashcam, eff };
+  }, [manualInputs, dashcamInputs]);
 
   if (activeTab !== 't-lap') return null;
 
-  const generateReport = () => {
-    const start = performance.now();
-    const r = buildReport(items, time, routeFrom, routeTo, edgeStates, user?.name || '-');
-    setReport(r);
-    setReportTime(`Disusun dalam ${((performance.now() - start) / 1000).toFixed(2).replace('.', ',')} detik dari log kejadian.`);
+  const snapshot = { items, time, routeFrom, routeTo, edgeStates, generatedBy: user?.name || '-' };
+  const report = buildReport(items, time, routeFrom, routeTo, edgeStates, user?.name || '-');
+  const avgAge = ages.length ? ages.reduce((sum, age) => sum + age, 0) / ages.length : 0;
+
+  const setTrial = (kind: 'manual' | 'dashcam', index: number, value: string) => {
+    const key = `${kind === 'manual' ? 'm' : 'd'}${index}`;
+    const setter = kind === 'manual' ? setManualInputs : setDashcamInputs;
+    setter(current => ({ ...current, [key]: value }));
+  };
+
+  const resetTrials = () => {
+    setManualInputs({});
+    setDashcamInputs({});
   };
 
   const copyReport = async () => {
     try {
       await navigator.clipboard.writeText(report);
-      pushToast('Laporan disalin. Tempel ke Word/WhatsApp.', 'success');
+      pushToast('Laporan disalin ke clipboard.', 'success');
     } catch {
-      pushToast('Gagal menyalin. Blok teks laporan lalu salin manual.', 'error');
+      pushToast('Clipboard tidak tersedia. Coba unduh PDF, Excel, atau TXT.', 'error');
     }
   };
 
-  const downloadReport = () => {
-    const blob = new Blob([report], { type: 'text/plain' });
+  const downloadTxt = () => {
+    const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Laporan_Kawasan_SIER_${formatTimeDisplay(time).replace(':', '')}.txt`;
-    a.click();
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `Laporan_Kawasan_SIER_${formatTime(time).replace(':', '')}.txt`;
+    anchor.click();
     URL.revokeObjectURL(url);
+    pushToast('Berkas .txt mulai diunduh.', 'success');
   };
 
-  // Hanya baris yang benar-benar diisi yang dihitung (sama dengan prototipe).
-  const toValues = (inputs: Record<string, string>) =>
-    Object.values(inputs)
-      .map(v => parseFloat(v))
-      .filter(v => !isNaN(v));
-
-  const calculateEfficiency = () => {
-    const manual = toValues(manualInputs);
-    const dashcam = toValues(dashcamInputs);
-    if (!manual.length || !dashcam.length) return null;
-    const avgManual = manual.reduce((a, b) => a + b, 0) / manual.length;
-    const avgDashcam = dashcam.reduce((a, b) => a + b, 0) / dashcam.length;
-    // Rata-rata manual 0 membuat pembagian tidak terdefinisi; tampilkan sebagai tidak valid.
-    if (avgManual === 0) return { avgManual, avgDashcam, eff: null as number | null };
-    const eff = ((avgManual - avgDashcam) / avgManual) * 100;
-    return { avgManual, avgDashcam, eff };
-  };
-
-  const efficiency = calculateEfficiency();
-  const snapshot = { items, time, routeFrom, routeTo, edgeStates, generatedBy: user?.name || '-' };
+  const metrics = [
+    { label: 'Aset bermasalah', value: `${activeAssetCount}/${assets.length}`, note: `${countAset('Waspada')} waspada · ${countAset('Gangguan')} gangguan · ${countAset('Padam')} padam`, icon: AlertTriangle, tone: activeAssetCount ? 'amber' : 'green' },
+    { label: 'Data perlu diperbarui', value: `${staleCount}/${assets.length}`, note: 'Usia data lebih dari 15 menit', icon: Clock3, tone: staleCount ? 'red' : 'green' },
+    { label: 'Rata-rata usia data', value: `${avgAge.toFixed(1).replace('.', ',')} mnt`, note: 'Dari pembaruan terakhir aset', icon: Timer, tone: 'blue' },
+    { label: 'Kejadian simulasi aktif', value: String(activeIncidentCount), note: `${items.filter(item => item.kind === 'inc' && item.flow === 'Selesai').length} selesai`, icon: TriangleAlert, tone: activeIncidentCount ? 'red' : 'green' },
+    { label: 'Ruas ditutup', value: String(closedRoadCount), note: 'Berdasarkan status kejadian aktif', icon: BarChart3, tone: closedRoadCount ? 'red' : 'green' },
+  ] as const;
 
   return (
-    <div className="space-y-4">
-      {/* KPIs — enam KPI sama dengan prototipe */}
-      <div className="kpi-grid">
-        <KPICard label="aset dengan insiden aktif" value={`${assets.filter(x => x.flow !== 'Normal' && x.flow !== 'Selesai').length}/${assets.length}`} />
-        <KPICard label="Waspada / Gangguan / Padam" value={`${countAset('Waspada')} / ${countAset('Gangguan')} / ${countAset('Padam')}`} />
-        <KPICard label="data usang (> 15 menit)" value={`${ages.filter(a => a > 15).length}/${assets.length}`} />
-        <KPICard label="rata-rata sejak pembaruan" value={`${(ages.reduce((a, b) => a + b, 0) / (ages.length || 1)).toFixed(1).replace('.', ',')} mnt`} />
-        <KPICard label="kejadian simulasi aktif" value={items.filter(x => x.kind === 'inc' && x.flow !== 'Selesai').length} />
-        <KPICard label="ruas ditutup" value={Object.values(edgeStates).filter(s => s === 'tutup').length} />
+    <div className="mx-auto max-w-[1480px] space-y-6 pb-8">
+      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-6 text-white shadow-sm sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute right-4 top-0 h-48 w-48 rounded-full border border-white/10" />
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/20 bg-teal-100/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-100">
+              <FileBarChart2 className="h-3.5 w-3.5" /> Pusat laporan
+            </div>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Ringkasan kondisi kawasan</h1>
+            <p className="mt-2 text-sm text-slate-300">Pantau indikator utama, susun laporan, dan unduh data untuk ditindaklanjuti.</p>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+            <Clock3 className="h-5 w-5 text-teal-200" />
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Jam kawasan</p>
+              <p className="font-mono text-lg font-semibold text-white">{formatTime(time)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Indikator kondisi kawasan">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-700">Kondisi saat ini</p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">Indikator utama</h2>
+          </div>
+          <p className="text-right text-[11px] text-slate-500">Memperbarui mengikuti simulasi</p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {metrics.map(metric => {
+            const Icon = metric.icon;
+            const toneClass = metric.tone === 'red' ? 'bg-rose-50 text-rose-700' : metric.tone === 'amber' ? 'bg-amber-50 text-amber-700' : metric.tone === 'blue' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700';
+            return (
+              <article key={metric.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-slate-500">{metric.label}</p>
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${toneClass}`}><Icon className="h-4 w-4" /></span>
+                </div>
+                <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">{metric.value}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{metric.note}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,0.8fr)]">
+        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+          <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><FileText className="h-5 w-5" /></span>
+              <div>
+                <h2 className="font-semibold text-slate-900">Laporan kondisi kawasan</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Disusun otomatis dari status aset dan log kejadian.</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <ReportDownloadButtons snapshot={snapshot} onExported={() => pushToast('Berkas laporan mulai diunduh.', 'success')} onError={message => pushToast(message, 'error')} />
+              <button onClick={downloadTxt} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"><Download className="h-4 w-4" /> Unduh TXT</button>
+              <button onClick={copyReport} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"><ArrowUpRight className="h-4 w-4" /> Salin</button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Data langsung</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200"><Timer className="h-3 w-3 text-sky-600" /> Waktu kejadian lengkap</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200"><FileBarChart2 className="h-3 w-3 text-teal-700" /> PDF & Excel</span>
+          </div>
+          <pre className="max-h-[520px] min-h-[340px] overflow-auto whitespace-pre-wrap bg-[#102C35] px-5 py-4 font-mono text-[11px] leading-relaxed text-teal-50">{report}</pre>
+          <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-500">
+            <ArrowDownToLine className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+            Data dummy/ilustrasi untuk demonstrasi, bukan kondisi operasional sebenarnya.
+          </div>
+        </article>
+
+        <EfficiencyPanel
+          manualInputs={manualInputs}
+          dashcamInputs={dashcamInputs}
+          efficiency={efficiency}
+          onChange={setTrial}
+          onReset={resetTrials}
+        />
+      </section>
+    </div>
+  );
+}
+
+function EfficiencyPanel({
+  manualInputs,
+  dashcamInputs,
+  efficiency,
+  onChange,
+  onReset,
+}: {
+  manualInputs: Record<string, string>;
+  dashcamInputs: Record<string, string>;
+  efficiency: { avgManual: number; avgDashcam: number; eff: number | null } | null;
+  onChange: (kind: 'manual' | 'dashcam', index: number, value: string) => void;
+  onReset: () => void;
+}) {
+  const filled = [1, 2, 3].filter(index => (manualInputs[`m${index}`] ?? '') !== '' && (dashcamInputs[`d${index}`] ?? '') !== '').length;
+  const targetMet = efficiency?.eff != null && efficiency.eff >= 50;
+
+  return (
+    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+      <div className="border-b border-slate-100 px-5 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><Gauge className="h-5 w-5" /></span>
+            <div>
+              <h2 className="font-semibold text-slate-900">Uji efisiensi laporan</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500">Bandingkan durasi penyusunan laporan yang sama.</p>
+            </div>
+          </div>
+          <button onClick={onReset} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Reset semua uji" aria-label="Reset semua uji"><RotateCcw className="h-4 w-4" /></button>
+        </div>
+        <div className="mt-3 flex items-center justify-between text-[10px] font-medium text-slate-500"><span>Uji berpasangan</span><span>{filled} dari 3 terisi</span></div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${(filled / 3) * 100}%` }} /></div>
       </div>
 
-      {/* Report Generator */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4">
-        <Card>
-          <CardHeader title="Laporan kondisi kawasan (otomatis dari log kejadian)" />
-          <div className="flex flex-wrap gap-2 mb-4">
-            <Button onClick={generateReport} variant="primary">Susun laporan sekarang</Button>
-            <Button onClick={downloadReport} variant="secondary" disabled={!report}>Unduh laporan (.txt)</Button>
-            <Button onClick={copyReport} variant="secondary" disabled={!report}>Salin laporan</Button>
-            <ReportDownloadButtons
-              snapshot={snapshot}
-              onExported={() => pushToast('Berkas laporan mulai diunduh.', 'success')}
-              onError={message => pushToast(message, 'error')}
-            />
-            {reportTime && <span className="flex items-center text-xs text-sier-gray ml-auto">{reportTime}</span>}
+      <div className="p-5">
+        <div className="grid grid-cols-[48px_1fr_1fr] items-center gap-2 pb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400"><span>Uji</span><span className="text-center">Manual (mnt)</span><span className="text-center">DASHCAM (mnt)</span></div>
+        {[1, 2, 3].map(index => (
+          <div key={index} className="grid grid-cols-[48px_1fr_1fr] items-center gap-2 border-t border-slate-100 py-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-xs font-semibold text-slate-600">{index}</span>
+            <Input type="number" step="0.1" min="0" className="text-center tabular-nums" aria-label={`Uji ${index}, waktu manual dalam menit`} value={manualInputs[`m${index}`] ?? ''} onChange={event => onChange('manual', index, event.target.value)} placeholder="0,0" />
+            <Input type="number" step="0.1" min="0" className="text-center tabular-nums" aria-label={`Uji ${index}, waktu DASHCAM dalam menit`} value={dashcamInputs[`d${index}`] ?? ''} onChange={event => onChange('dashcam', index, event.target.value)} placeholder="0,0" />
           </div>
-          <pre ref={reportRef} className="report-pre bg-sier-dark text-green-300 rounded-lg p-4 h-[400px] overflow-auto whitespace-pre-wrap font-mono text-xs">
-            {report || 'Klik "Susun laporan sekarang".'}
-          </pre>
-        </Card>
+        ))}
 
-        <Card>
-          <CardHeader title="Uji efisiensi pelaporan" />
-          <p className="text-xs text-sier-gray mb-4">
-            Bandingkan waktu menyusun laporan yang sama secara manual dan dengan DASHCAM (≥ 3 uji berpasangan). 
-            Efisiensi = (rata-rata manual − rata-rata DASHCAM) / rata-rata manual × 100%.
-          </p>
-          
-          <table className="w-full mb-4">
-            <thead>
-              <tr className="text-left text-xs text-sier-gray">
-                <th className="pb-2">Uji</th>
-                <th className="pb-2">Manual (menit)</th>
-                <th className="pb-2">DASHCAM (menit)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[1, 2, 3].map(i => (
-                <tr key={i} className="border-t border-sier-border">
-                  <td className="py-2 font-medium">{i}</td>
-                  <td className="py-2">
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      className="w-24"
-                      value={manualInputs[`m${i}`] ?? ''}
-                      onChange={e => setManualInputs(m => ({ ...m, [`m${i}`]: e.target.value }))}
-                      placeholder="0"
-                    />
-                  </td>
-                  <td className="py-2">
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      className="w-24"
-                      value={dashcamInputs[`d${i}`] ?? ''}
-                      onChange={e => setDashcamInputs(d => ({ ...d, [`d${i}`]: e.target.value }))}
-                      placeholder="0"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {efficiency && (
-            <div className="p-3 rounded-lg" style={{ background: efficiency.eff == null ? '#F8F9FA' : efficiency.eff >= 50 ? '#EBFBEE' : '#FFF5F5' }}>
-              <p className="font-medium">
-                Rata-rata manual {efficiency.avgManual.toFixed(2).replace('.', ',')} mnt · 
-                DASHCAM {efficiency.avgDashcam.toFixed(2).replace('.', ',')} mnt → 
-                {efficiency.eff == null ? (
-                  <span className="text-sier-gray"> efisiensi tidak dapat dihitung (rata-rata manual 0)</span>
-                ) : (
-                  <>
-                    efisiensi <strong style={{ color: efficiency.eff >= 50 ? '#2F9E44' : '#C92A2A' }}>
-                      {efficiency.eff.toFixed(2).replace('.', ',')}%
-                    </strong>
-                    {efficiency.eff >= 50 ? ' (target ≥ 50% tercapai)' : ' (target ≥ 50% belum tercapai)'}
-                  </>
-                )}
-              </p>
+        <div className={`mt-4 rounded-xl border p-4 ${efficiency ? targetMet ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'}`}>
+          {efficiency ? (
+            <>
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800"><Sparkles className="h-4 w-4 text-teal-700" />Hasil perbandingan</div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div><p className="text-[10px] font-medium text-slate-500">Rata-rata manual</p><p className="mt-0.5 text-lg font-semibold text-slate-900">{efficiency.avgManual.toFixed(2).replace('.', ',')} <span className="text-xs font-medium text-slate-500">mnt</span></p></div>
+                <div><p className="text-[10px] font-medium text-slate-500">Rata-rata DASHCAM</p><p className="mt-0.5 text-lg font-semibold text-slate-900">{efficiency.avgDashcam.toFixed(2).replace('.', ',')} <span className="text-xs font-medium text-slate-500">mnt</span></p></div>
+              </div>
+              {efficiency.eff == null ? (
+                <p className="mt-3 text-xs text-slate-600">Efisiensi tidak dapat dihitung karena rata-rata manual 0.</p>
+              ) : (
+                <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-3"><span className="text-xs font-medium text-slate-600">Efisiensi waktu</span><span className={`text-lg font-bold tabular-nums ${targetMet ? 'text-emerald-700' : 'text-amber-800'}`}>{efficiency.eff.toFixed(2).replace('.', ',')}%</span></div>
+              )}
+              {efficiency.eff != null && <p className={`mt-2 text-[11px] font-medium ${targetMet ? 'text-emerald-800' : 'text-amber-900'}`}>{targetMet ? 'Target efisiensi ≥ 50% tercapai.' : 'Target efisiensi ≥ 50% belum tercapai.'}</p>}
+            </>
+          ) : (
+            <div className="flex items-start gap-2.5">
+              <div className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-white text-slate-500"><Gauge className="h-4 w-4" /></div>
+              <div>
+                <p className="text-xs font-semibold text-slate-700">Hasil akan muncul di sini</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">Isi waktu manual dan DASHCAM untuk minimal satu uji. Gunakan tiga uji berpasangan untuk perbandingan yang lebih kuat.</p>
+              </div>
             </div>
           )}
-        </Card>
+        </div>
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-400">Rumus: (rata-rata manual − rata-rata DASHCAM) ÷ rata-rata manual × 100%.</p>
       </div>
-    </div>
+    </article>
   );
 }

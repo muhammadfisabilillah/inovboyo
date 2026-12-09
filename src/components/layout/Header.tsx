@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, Inbox, TriangleAlert, CircleCheck, Info, CircleX } from 'lucide-react';
+import { Activity, Bell, CheckCheck, ClipboardCheck, FileBarChart2, Inbox, LayoutDashboard, ListChecks, MapPinned, ScanLine, TriangleAlert, CircleCheck, Info, CircleX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../utils/helpers';
 import { useAppStore } from '../../store/appStore';
@@ -16,6 +16,7 @@ const NOTIF_STYLE: Record<NotificationEntry['type'], { icon: typeof Info; ring: 
 export function Header() {
   const { user, time, speed, setSpeed, unreadCount, notifications, markAllNotificationsRead, clearNotifications, activeTab, setActiveTab, logout } = useAppStore();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
   // Tutup panel notifikasi saat klik di luar atau tekan Escape.
@@ -41,56 +42,86 @@ export function Header() {
   };
 
   const tabs = [
-    { id: 't-peta', label: 'Peta & Kejadian' },
-    { id: 't-kendala', label: 'Daftar Kendala' },
-    { id: 't-tugas', label: 'Tugas PIC' },
-    { id: 't-cctv', label: 'CCTV & Dashcam AI' },
-    { id: 't-lap', label: 'Ringkasan & Laporan' },
-    { id: 't-gal', label: 'Contoh Deteksi AI' },
-    { id: 't-arch', label: 'Arsitektur' },
+    { id: 't-peta', label: 'Peta & Kejadian', short: 'Peta', group: 'Operasional', icon: MapPinned },
+    { id: 't-kendala', label: 'Daftar Kendala', short: 'Kendala', group: 'Operasional', icon: ListChecks },
+    { id: 't-tugas', label: 'Tugas PIC', short: 'Tugas', group: 'Operasional', icon: ClipboardCheck },
+    { id: 't-cctv', label: 'CCTV & Dashcam AI', short: 'CCTV', group: 'Operasional', icon: ScanLine },
+    { id: 't-lap', label: 'Ringkasan & Laporan', short: 'Laporan', group: 'Wawasan', icon: FileBarChart2 },
+    { id: 't-gal', label: 'Contoh Deteksi AI', short: 'Deteksi', group: 'Wawasan', icon: Activity },
+    { id: 't-arch', label: 'Arsitektur', short: 'Arsitektur', group: 'Wawasan', icon: LayoutDashboard },
   ];
+  const activeTabMeta = tabs.find(tab => tab.id === activeTab);
+  const navGroups = ['Operasional', 'Wawasan'].map(group => ({ group, tabs: tabs.filter(tab => tab.group === group) }));
 
   return (
-    <header className="sticky top-0 z-40 bg-sier-dark text-white flex flex-wrap items-center gap-x-5 gap-y-1 px-5 min-h-[56px]">
-      {/* Brand */}
-      <div className="text-[15px] font-bold tracking-[0.02em] whitespace-nowrap">
-        DASH<span className="text-sier-tealLight">CAM</span>{' '}
-        <small className="font-normal text-sier-gray text-xs">· Kawasan SIER</small>
-      </div>
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#102C35] text-white shadow-[0_8px_24px_-20px_rgba(4,20,25,0.8)]">
+      <div className="flex min-h-[64px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 sm:px-6 xl:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-teal-200/20 bg-teal-100/10 text-teal-200">
+            <Activity className="h-5 w-5" />
+          </div>
+          <div className="whitespace-nowrap">
+            <div className="text-[15px] font-extrabold leading-tight tracking-[0.05em]">DASH<span className="text-teal-300">CAM</span></div>
+            <div className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">Command Center · SIER</div>
+          </div>
+        </div>
 
-      {/* Navigation Tabs */}
-      <nav className="flex items-center gap-0.5 flex-wrap" role="tablist">
-        {tabs.map(tab => (
+        <nav className="hidden min-w-0 flex-1 items-center gap-1 xl:flex" role="tablist" aria-label="Navigasi dashboard">
+          {navGroups.map(({ group, tabs: groupTabs }) => (
+            <div key={group} className="flex items-center gap-1">
+              {groupTabs.map(tab => {
+                const Icon = tab.icon;
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      'relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap',
+                      selected ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100',
+                    )}
+                  >
+                    {selected && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-300" />}
+                    <Icon className={cn('h-3.5 w-3.5', selected ? 'text-teal-200' : 'text-slate-500')} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+              {group === 'Operasional' && <span className="mx-2 h-6 w-px bg-white/10" aria-hidden="true" />}
+            </div>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2 py-1.5 xl:ml-0">
+          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-300/15 bg-emerald-300/10 px-2.5 py-1.5 sm:flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            <span className="text-[10px] font-semibold text-emerald-100">Simulasi aktif</span>
+          </div>
+          <span className="hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
           <button
-            key={tab.id}
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              'bg-transparent border-0 border-b-[3px] border-transparent font-semibold text-xs px-2.5 py-3 cursor-pointer transition-colors whitespace-nowrap',
-              activeTab === tab.id
-                ? 'text-white border-sier-tealLight'
-                : 'text-sier-gray hover:text-white hover:border-sier-gray'
-            )}
+            type="button"
+            onClick={() => setMobileNavOpen(open => !open)}
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-semibold text-slate-200 hover:bg-white/10 xl:hidden"
+            aria-expanded={mobileNavOpen}
+            aria-label="Buka navigasi"
           >
-            {tab.label}
+            {mobileNavOpen ? <X className="h-4 w-4" /> : activeTabMeta ? <activeTabMeta.icon className="h-4 w-4 text-teal-200" /> : null}
+            <span>{mobileNavOpen ? 'Tutup' : activeTabMeta?.short ?? 'Menu'}</span>
           </button>
-        ))}
-      </nav>
-
-      {/* Right side */}
-      <div className="ml-auto flex items-center gap-3 flex-wrap py-1.5">
+          </div>
         {/* Speed Control */}
-        <div className="flex items-center gap-0.5 bg-[#1E2B38] border border-[#2F3E4D] rounded p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5">
           {([1, 5, 10] as const).map(s => (
             <button
               key={s}
               onClick={() => setSpeed(s)}
               className={cn(
-                'px-2 py-1 rounded text-[11px] font-semibold transition-colors',
+                'px-2 py-1 rounded-md text-[11px] font-semibold transition-colors',
                 speed === s
-                  ? 'bg-sier-tealLight text-sier-dark'
-                  : 'text-sier-gray hover:text-white hover:bg-[#2F3E4D]'
+                  ? 'bg-teal-300 text-[#102C35]'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
               )}
             >
               {s}×
@@ -99,11 +130,9 @@ export function Header() {
         </div>
 
         {/* Clock */}
-        <div className="hidden md:flex flex-col items-end text-right leading-tight">
-          <span className="text-xs text-white">
-            Jam kawasan <b className="font-mono font-bold text-sier-tealLight">{formatTimeDisplay(time)}</b>
-          </span>
-          <span className="text-[10px] text-sier-gray">1 detik = 1 menit</span>
+        <div className="hidden flex-col items-end text-right leading-tight md:flex">
+          <span className="text-[10px] font-medium text-slate-400">Jam kawasan</span>
+          <span className="font-mono text-sm font-bold tabular-nums text-teal-200">{formatTimeDisplay(time)}</span>
         </div>
 
         {/* Notifications */}
@@ -111,10 +140,10 @@ export function Header() {
           <button
             onClick={toggleNotifications}
             className={cn(
-              'relative w-9 h-9 rounded-md border transition-colors flex items-center justify-center',
+              'relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors',
               notifOpen
-                ? 'bg-sier-teal text-white border-sier-teal'
-                : 'bg-[#1E2B38] border-[#2F3E4D] text-sier-gray hover:text-white'
+                ? 'border-teal-300/30 bg-teal-300/15 text-teal-100'
+                : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
             )}
             aria-label={unreadCount > 0 ? `Notifikasi (${unreadCount} belum dibaca)` : 'Notifikasi'}
             aria-expanded={notifOpen}
@@ -203,21 +232,47 @@ export function Header() {
 
         {/* User */}
         <div className="flex items-center gap-2 text-xs">
-          <div className="w-7 h-7 rounded-full bg-sier-tealLight text-sier-dark font-bold flex items-center justify-center text-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-teal-200/20 bg-teal-100/10 text-xs font-bold text-teal-100">
             {getInitials(user?.name || 'User')}
           </div>
-          <div className="hidden lg:block leading-tight">
-            <p className="text-white font-medium">{user?.name}</p>
-            <p className="text-[10px] text-sier-gray">{ROLE_LABELS[user?.role || 'guest']}</p>
+          <div className="hidden leading-tight lg:block">
+            <p className="font-medium text-white">{user?.name}</p>
+            <p className="text-[10px] text-slate-400">{ROLE_LABELS[user?.role || 'guest']}</p>
           </div>
           <button
             onClick={logout}
-            className="border border-[#CED4DA] bg-white text-sier-dark rounded-md px-2.5 py-1 text-xs font-semibold hover:bg-gray-100 transition-colors min-h-[32px]"
+            className="min-h-[32px] rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
           >
             Keluar
           </button>
         </div>
       </div>
+
+      {mobileNavOpen && (
+        <nav className="border-t border-white/10 bg-[#0D2630] px-4 py-3 xl:hidden" role="tablist" aria-label="Navigasi dashboard seluler">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => { setActiveTab(tab.id); setMobileNavOpen(false); }}
+                  className={cn(
+                    'flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors',
+                    selected ? 'border-teal-300/30 bg-teal-300/10 text-white' : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]',
+                  )}
+                >
+                  <Icon className={cn('h-4 w-4 flex-shrink-0', selected ? 'text-teal-200' : 'text-slate-400')} />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
