@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
 import { getEdgeStates, getIncidentModel } from '../../data/initialData';
+import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
@@ -81,24 +82,33 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     if (!map || !group) return;
     group.clearLayers();
 
-    // Ruas jalan: polyline status (hijau/kuning/merah) di atas citra satelit.
+    // Ruas jalan: geometri jalan asli (pra-kompute via OSRM, statis) dengan
+    // warna status. Ruas yang gagal di-route: garis putus "perkiraan".
     if (on(layers, 'lyr-traffic')) {
       MAP_EDGES.forEach(e => {
-        const a = MAP_NODE_COORDS[e.a];
-        const b = MAP_NODE_COORDS[e.b];
-        if (!a || !b) return;
+        const geom = SEGMENT_GEOM[e.k];
         const state = edgeStates[e.k] || 'lancar';
-        L.polyline(
-          [[a.lat, a.lon], [b.lat, b.lon]],
-          {
-            color: EDGE_COLORS[state] || '#868E96',
+        const color = EDGE_COLORS[state] || '#868E96';
+        if (geom) {
+          L.polyline(geom.pts, {
+            color,
             weight: state === 'lancar' ? 4 : 7,
             opacity: state === 'lancar' ? 0.65 : 0.9,
             dashArray: state === 'tutup' ? '6 6' : undefined,
-          },
-        )
-          .bindTooltip(`${e.k} · ${state}`, { sticky: true })
-          .addTo(group);
+          })
+            .bindTooltip(`${e.k} · ${state}`, { sticky: true })
+            .addTo(group);
+        } else {
+          // Fallback perkiraan: garis lurus putus + warna status tetap terlihat.
+          const a = MAP_NODE_COORDS[e.a];
+          const b = MAP_NODE_COORDS[e.b];
+          if (!a || !b) return;
+          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], {
+            color, weight: 4, opacity: 0.7, dashArray: '3 8',
+          })
+            .bindTooltip(`${e.k} · ${state} · perkiraan`, { sticky: true })
+            .addTo(group);
+        }
       });
     }
 
