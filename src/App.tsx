@@ -13,6 +13,7 @@ const CCTVTab = lazy(() => import('./components/cctv').then(m => ({ default: m.C
 const ReportsTab = lazy(() => import('./components/reports').then(m => ({ default: m.ReportsTab })));
 const GalleryTab = lazy(() => import('./components/reports').then(m => ({ default: m.GalleryTab })));
 const ArchitectureTab = lazy(() => import('./components/reports').then(m => ({ default: m.ArchitectureTab })));
+const TenantsTab = lazy(() => import('./components/tenants').then(m => ({ default: m.TenantsTab })));
 
 const TabComponents: Record<string, React.ComponentType> = {
   't-peta': MapTab,
@@ -22,6 +23,7 @@ const TabComponents: Record<string, React.ComponentType> = {
   't-lap': ReportsTab,
   't-gal': GalleryTab,
   't-arch': ArchitectureTab,
+  't-tenan': TenantsTab,
 };
 
 function LoadingFallback() {

@@ -1,4 +1,4 @@
-import { Activity, Bell, CheckCheck, ClipboardCheck, FileBarChart2, Inbox, LayoutDashboard, ListChecks, MapPinned, ScanLine, TriangleAlert, CircleCheck, Info, CircleX, X } from 'lucide-react';
+import { Activity, Bell, CheckCheck, ClipboardCheck, FileBarChart2, Inbox, LayoutDashboard, ListChecks, MapPinned, ScanLine, TriangleAlert, CircleCheck, Info, CircleX, X, Building2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../utils/helpers';
 import { useAppStore } from '../../store/appStore';
@@ -46,6 +46,7 @@ export function Header() {
     { id: 't-kendala', label: 'Daftar Kendala', short: 'Kendala', group: 'Operasional', icon: ListChecks },
     { id: 't-tugas', label: 'Tugas PIC', short: 'Tugas', group: 'Operasional', icon: ClipboardCheck },
     { id: 't-cctv', label: 'CCTV & Dashcam AI', short: 'CCTV', group: 'Operasional', icon: ScanLine },
+    { id: 't-tenan', label: 'Tenan & Kontrak', short: 'Tenan', group: 'Operasional', icon: Building2 },
     { id: 't-lap', label: 'Ringkasan & Laporan', short: 'Laporan', group: 'Wawasan', icon: FileBarChart2 },
     { id: 't-gal', label: 'Contoh Deteksi AI', short: 'Deteksi', group: 'Wawasan', icon: Activity },
     { id: 't-arch', label: 'Arsitektur', short: 'Arsitektur', group: 'Wawasan', icon: LayoutDashboard },

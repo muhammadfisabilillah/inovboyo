@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Layers, MapPin, Route as RouteIcon } from 'lucide-react';
+import { Eye, EyeOff, Layers, MapPin, Route as RouteIcon, Satellite, DraftingCompass } from 'lucide-react';
 import { Badge, Button, SeverityBadge } from '../ui';
 import { useAppStore } from '../../store/appStore';
 import { SCENARIOS, LAYERS } from '../../constants';
 import { getEdgeStates, ageOf, getIncidentModel } from '../../data/initialData';
 import { SvgMap } from './SvgMap';
+import { GeoMap } from './GeoMap';
 import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
@@ -21,6 +22,8 @@ export function MapTab() {
   // dari toolbar atau saat aset/kejadian diklik. Membuat peta tidak penuh teks.
   const [showAssetCards, setShowAssetCards] = useState(false);
   const [showRoute, setShowRoute] = useState(false);
+  // Peta riil (satelit Leaflet) vs skema SVG — POC, kode lama tidak diubah.
+  const [geoMode, setGeoMode] = useState(false);
   // Saat sebuah kejadian dipilih, panel detail khusus kejadian tampil di atas status aset.
   const [focusInc, setFocusInc] = useState<string | null>(null);
 
@@ -70,9 +73,15 @@ export function MapTab() {
             setShowAssetCards={setShowAssetCards}
             showRoute={showRoute}
             setShowRoute={setShowRoute}
+            geoMode={geoMode}
+            setGeoMode={setGeoMode}
           />
-          <MapStage focusItem={focusItem}>
-            <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
+          <MapStage focusItem={focusItem} geoMode={geoMode}>
+            {geoMode ? (
+              <GeoMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
+            ) : (
+              <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
+            )}
           </MapStage>
           <MapLegend />
         </div>
@@ -95,7 +104,7 @@ export function MapTab() {
 }
 
 // ===== Bingkai peta =====
-function MapStage({ children, focusItem }: { children: React.ReactNode; focusItem?: SIERItem }) {
+function MapStage({ children, focusItem, geoMode }: { children: React.ReactNode; focusItem?: SIERItem; geoMode?: boolean }) {
   return (
     <div className="relative overflow-hidden rounded-xl border border-slate-200 shadow-[0_16px_40px_-28px_rgba(11,47,54,0.55)]">
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
@@ -103,10 +112,10 @@ function MapStage({ children, focusItem }: { children: React.ReactNode; focusIte
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Peta kawasan SIER
         </span>
         <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
-          {focusItem?.kind === 'inc' ? `${SCENARIOS[focusItem.type]?.judul ?? 'Kejadian'} dipilih` : 'Skema, tidak berskala'}
+          {focusItem?.kind === 'inc' ? `${SCENARIOS[focusItem.type]?.judul ?? 'Kejadian'} dipilih` : geoMode ? 'Citra satelit · Esri World Imagery' : 'Skema, tidak berskala'}
         </span>
       </div>
-      <div className="map-wrap bg-[#DFE9E4]">{children}</div>
+      <div className={geoMode ? 'bg-[#0D2630]' : 'map-wrap bg-[#DFE9E4]'}>{children}</div>
     </div>
   );
 }
@@ -188,7 +197,7 @@ function SummaryCard({ items, time }: { items: ReturnType<typeof useAppStore.get
 
 // ===== Toolbar peta + lapisan =====
 function MapToolbar({
-  layers, setLayers, showAssetCards, setShowAssetCards, showRoute, setShowRoute,
+  layers, setLayers, showAssetCards, setShowAssetCards, showRoute, setShowRoute, geoMode, setGeoMode,
 }: {
   layers: LayerState;
   setLayers: (value: LayerState) => void;
@@ -196,6 +205,8 @@ function MapToolbar({
   setShowAssetCards: (value: boolean) => void;
   showRoute: boolean;
   setShowRoute: (value: boolean) => void;
+  geoMode: boolean;
+  setGeoMode: (value: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   // Tombol status aset & rute memakai state sendiri; sisanya dari LAYERS.
@@ -222,6 +233,32 @@ function MapToolbar({
       >
         <Layers className="h-3.5 w-3.5" /> Lapisan peta
       </button>
+      <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
+      {/* Toggle peta satelit riil ⇄ skema (POC) */}
+      <div className="inline-flex overflow-hidden rounded-lg border border-slate-200" role="group" aria-label="Mode peta">
+        <button
+          type="button"
+          onClick={() => setGeoMode(true)}
+          aria-pressed={geoMode}
+          className={cn(
+            'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition',
+            geoMode ? 'bg-teal-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50',
+          )}
+        >
+          <Satellite className="h-3.5 w-3.5" /> Peta riil
+        </button>
+        <button
+          type="button"
+          onClick={() => setGeoMode(false)}
+          aria-pressed={!geoMode}
+          className={cn(
+            'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition',
+            !geoMode ? 'bg-teal-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50',
+          )}
+        >
+          <DraftingCompass className="h-3.5 w-3.5" /> Skema
+        </button>
+      </div>
       <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
       <ToggleChip active={showAssetCards} onClick={() => setShowAssetCards(!showAssetCards)} icon={showAssetCards ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />} label="Status aset" />
       <ToggleChip active={showRoute} onClick={() => setShowRoute(!showRoute)} icon={<RouteIcon className="h-3.5 w-3.5" />} label="Rute" />

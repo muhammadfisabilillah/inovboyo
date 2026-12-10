@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem, ToastMessage, NotificationEntry } from '../types';
 import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
 import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
+import { TENANT_SEED, type Tenant } from '../data/tenants';
 
 interface AppState {
   // Auth
@@ -91,6 +92,13 @@ interface AppState {
   // Hold state for click handling
   hold: boolean;
   setHold: (hold: boolean) => void;
+
+  // Tenan (CRUD — operator bisa tambah/edit/hapus; tersimpan di browser)
+  tenants: Tenant[];
+  addTenant: (t: Omit<Tenant, 'id'>) => void;
+  updateTenant: (id: string, updates: Partial<Tenant>) => void;
+  deleteTenant: (id: string) => void;
+  resetTenants: () => void;
 }
 
 const INITIAL_TIME = 0;
@@ -430,6 +438,31 @@ export const useAppStore = create<AppState>()(
       // Hold
       hold: false,
       setHold: (hold) => set({ hold }),
+
+      // Tenan — CRUD. Default dari seed; tambahan operator disimpan di browser.
+      tenants: TENANT_SEED.map(t => ({ ...t })),
+      addTenant: (t) => {
+        const existing = get().tenants;
+        const num = existing.reduce((max, x) => {
+          const n = parseInt(x.id.replace(/\D/g, ''), 10);
+          return Number.isFinite(n) && n > max ? n : max;
+        }, 0) + 1;
+        const id = `T-${String(num).padStart(2, '0')}`;
+        set({ tenants: [...existing, { ...t, id }] });
+        get().notify('Tenan baru ditambahkan: ' + t.nama, 'success');
+      },
+      updateTenant: (id, updates) => set(state => ({
+        tenants: state.tenants.map(t => t.id === id ? { ...t, ...updates } : t),
+      })),
+      deleteTenant: (id) => {
+        const target = get().tenants.find(t => t.id === id);
+        set(state => ({ tenants: state.tenants.filter(t => t.id !== id) }));
+        if (target) get().notify('Tenan dihapus: ' + target.nama, 'info');
+      },
+      resetTenants: () => {
+        set({ tenants: TENANT_SEED.map(t => ({ ...t })) });
+        get().notify('Daftar tenan dikembalikan ke data awal.', 'info');
+      },
     }),
     {
       name: 'dashcam-sier-store',
@@ -442,6 +475,7 @@ export const useAppStore = create<AppState>()(
         routeTo: state.routeTo,
         cameraIRMode: state.cameraIRMode,
         globalIRMode: state.globalIRMode,
+        tenants: state.tenants,
       }),
     }
   )
