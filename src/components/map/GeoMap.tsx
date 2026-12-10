@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import { MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
-import { getEdgeStates, getIncidentModel, dijkstra } from '../../data/initialData';
+import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
+import { getEdgeStates, getIncidentModel } from '../../data/initialData';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER } from '../../utils/mapGeo';
-import type { RouteResult, SIERItem } from '../../types';
+import { geoRoute } from '../../utils/geoRoute';
+import type { SIERItem } from '../../types';
 import 'leaflet/dist/leaflet.css';
 
 interface GeoMapProps {
@@ -137,31 +138,43 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     }
   }, [items, time, layers, selectedId, selectItem, edgeStates, routeFrom, routeTo]);
 
-  // Rute: garis normal (putus) & alternatif (hijau) di peta riil.
+  // Rute: mengikuti jalan asli OSM (bukan garis lurus). Titik asal = gerbang
+  // utama, tujuan = node terdekat dari kode rute (T01, T11, dst).
   useEffect(() => {
     const map = mapRef.current;
     const group = layerRef.current;
     if (!map || !group) return;
+    if (!on(layers, 'lyr-route')) return;
 
-    const draw = (route: RouteResult | null, style: L.PolylineOptions) => {
-      if (!route) return;
-      const latlngs = route.path
-        .map(id => MAP_NODE_COORDS[id])
-        .filter(Boolean)
-        .map(c => [c!.lat, c!.lon] as [number, number]);
-      if (latlngs.length < 2) return;
-      L.polyline(latlngs, style).addTo(group);
-    };
+    const from = MAP_NODE_COORDS[routeFrom];
+    const to = MAP_NODE_COORDS[routeTo];
+    if (!from || !to) return;
 
-    if (on(layers, 'lyr-route')) {
-      draw(dijkstra(routeFrom, routeTo, {}), {
-        color: '#495057', weight: 4, opacity: 0.6, dashArray: '10 8',
-      });
-      draw(dijkstra(routeFrom, routeTo, edgeStates), {
-        color: '#20C997', weight: 7, opacity: 0.95,
-      });
-    }
-  }, [routeFrom, routeTo, layers, edgeStates]);
+    const route = geoRoute({ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon });
+    if (!route) return;
+
+    // Rute normal (abu, putus-putus): tanpa memperhitungkan gangguan.
+    L.polyline(route.pts, {
+      color: '#495057', weight: 4, opacity: 0.55, dashArray: '10 8',
+    }).addTo(group);
+
+    // Rute terkini (hijau): sama geometri — di fase ini gangguan belum
+    // mengubah jalur di peta riil (status ruas tetap tampil dari edgeStates).
+    const halo = L.polyline(route.pts, { color: '#20C997', weight: 16, opacity: 0.2 }).addTo(group);
+    const outline = L.polyline(route.pts, { color: '#083D33', weight: 10, opacity: 0.9 }).addTo(group);
+    const main = L.polyline(route.pts, { color: '#20C997', weight: 7, opacity: 0.95 }).addTo(group);
+    const dash = L.polyline(route.pts, { color: '#FFFFFF', weight: 2, opacity: 0.9, dashArray: '6 10', className: 'route-dash' }).addTo(group);
+
+    // Titik asal (A) & tujuan (B).
+    L.circleMarker([from.lat, from.lon], {
+      radius: 8, color: '#fff', weight: 2.5, fillColor: '#0B6E78', fillOpacity: 1,
+    }).bindTooltip(`A · ${MAP_NODES[routeFrom]?.label || routeFrom}`).addTo(group);
+    L.circleMarker([to.lat, to.lon], {
+      radius: 8, color: '#fff', weight: 2.5, fillColor: '#20C997', fillOpacity: 1,
+    }).bindTooltip(`B · ${MAP_NODES[routeTo]?.label || routeTo} · ${(route.lenM / 1000).toFixed(2)} km`).addTo(group);
+
+    return () => { halo.remove(); outline.remove(); main.remove(); dash.remove(); };
+  }, [routeFrom, routeTo, layers]);
 
   return (
     <div className="relative">

@@ -51,15 +51,38 @@ const roads = (await fetchRoads()).filter(w => {
 });
 console.log('ways diterima (terfilter):', roads.length);
 
-// === Rakit node unik berdasarkan koordinat dibulat (~0.5 m) ===
-const nodeKey = (lat, lon) => `${lat.toFixed(6)},${lon.toFixed(6)}`;
-const nodes = new Map(); // key -> {id, lat, lon}
-const edges = [];        // {a, b, name, hw, pts:[[lat,lon]...]}
+// === Rakit node unik ===
+// OSM memakai koordinat node sendiri per way; node kembar (persimpangan yang
+// tiap way-nya punya titik sendiri) bisa berselisih beberapa cm. Gabungkan
+// semua titik yang jaraknya < 1 m supaya graf tersambung (tidak pecah).
+const CELL = 1e-5; // ~1.1 m per sel
+const cellKey = (lat, lon) => `${Math.round(lat / CELL)},${Math.round(lon / CELL)}`;
+const cellNode = new Map(); // cellKey -> nodeId yang sudah ada di sel itu
+const nodes = new Map();    // id -> {id, lat, lon}
+const edges = [];           // {a, b, name, hw}
+
+function approxEq(a, b) {
+  // 1e-5 derajat ≈ 1.1 m (lat) / 1.1 m (lon di khatulistiwa). Kalau mau lebih
+  // toleran (2 m), naikkan ke 2e-5.
+  return Math.abs(a - b) <= CELL;
+}
 
 function getNode(lat, lon) {
-  const k = nodeKey(lat, lon);
-  if (!nodes.has(k)) nodes.set(k, { id: nodes.size, lat, lon });
-  return nodes.get(k).id;
+  const ck = cellKey(lat, lon);
+  // cek sel ini + 8 sel tetangga (titik bisa jatuh di sisi sel berbeda)
+  const [cx, cy] = ck.split(',').map(Number);
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const cand = cellNode.get(`${cx + dx},${cy + dy}`);
+      if (cand === undefined) continue;
+      const n = nodes.get(cand);
+      if (approxEq(n.lat, lat) && approxEq(n.lon, lon)) return cand;
+    }
+  }
+  const id = nodes.size;
+  nodes.set(id, { id, lat, lon });
+  cellNode.set(ck, id);
+  return id;
 }
 
 for (const way of roads) {
@@ -68,7 +91,9 @@ for (const way of roads) {
   const hw = way.tags?.highway || 'unclassified';
   const ids = way.geometry.map(p => getNode(p.lat, p.lon));
   for (let i = 0; i < ids.length - 1; i++) {
-    edges.push({ a: ids[i], b: ids[i + 1], name, hw, pts: [[way.geometry[i].lat, way.geometry[i].lon], [way.geometry[i + 1].lat, way.geometry[i + 1].lon]] });
+    // lewati segmen nol-panjang akibat penggabungan node kembar
+    if (ids[i] === ids[i + 1]) continue;
+    edges.push({ a: ids[i], b: ids[i + 1], name, hw });
   }
 }
 
@@ -115,6 +140,80 @@ for (let i = 0; i < edges.length; i++) {
 }
 
 console.log('node unik:', nodes.size, '-> polyline:', merged.length);
+
+// === Sambungkan komponen graf ===
+// Setelah filter jalan, sebagian jalan bisa terisolasi (tidak ada penghubung
+// karena way penghubung ikut terbuang). Sambungkan tiap komponen ke komponen
+// terbesar lewat pasangan node terdekat, agar semua titik bisa dirutekan.
+{
+  const nodeArrAll = Array.from(nodes.values());
+  const nAll = nodeArrAll.length;
+  const dLatLon = (a, b) => {
+    const R = 6371000;
+    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+    const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+    const la1 = (a.lat * Math.PI) / 180;
+    const la2 = (b.lat * Math.PI) / 180;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)));
+  };
+
+  // adjacency ringkas dari polyline
+  const adj = Array.from({ length: nAll }, () => []);
+  merged.forEach((seg) => {
+    for (let i = 0; i < seg.pts.length - 1; i++) {
+      adj[seg.pts[i]].push(seg.pts[i + 1]);
+      adj[seg.pts[i + 1]].push(seg.pts[i]);
+    }
+  });
+
+  // label komponen
+  const comp = new Int32Array(nAll).fill(-1);
+  let nComp = 0;
+  const compNodes = [];
+  for (let i = 0; i < nAll; i++) {
+    if (comp[i] !== -1) continue;
+    const list = [];
+    const stack = [i];
+    comp[i] = nComp;
+    while (stack.length) {
+      const u = stack.pop();
+      list.push(u);
+      for (const v of adj[u]) if (comp[v] === -1) { comp[v] = nComp; stack.push(v); }
+    }
+    compNodes.push(list);
+    nComp++;
+  }
+
+  // komponen utama = terbesar
+  let mainIdx = 0;
+  for (let c = 1; c < nComp; c++) if (compNodes[c].length > compNodes[mainIdx].length) mainIdx = c;
+
+  const inMain = new Uint8Array(nComp);
+  inMain[mainIdx] = 1;
+  let bridges = 0;
+  for (let c = 0; c < nComp; c++) {
+    if (inMain[c]) continue;
+    // cari pasangan terdekat antara komponen c dan node yang sudah di-main
+    let bestA = -1, bestB = -1, bestD = Infinity;
+    for (const a of compNodes[c]) {
+      for (let c2 = 0; c2 < nComp; c2++) {
+        if (!inMain[c2]) continue;
+        for (const b of compNodes[c2]) {
+          const dd = dLatLon(nodeArrAll[a], nodeArrAll[b]);
+          if (dd < bestD) { bestD = dd; bestA = a; bestB = b; }
+        }
+      }
+    }
+    if (bestA !== -1) {
+      merged.push({ name: '(penghubung)', hw: 'unclassified', pts: [bestA, bestB] });
+      inMain[c] = 1;
+      bridges++;
+    }
+  }
+  console.log('komponen:', nComp, '| bridge ditambahkan:', bridges);
+}
+
 
 // === Tulis file TS ===
 const nodeArr = Array.from(nodes.values()).map(n => [round6(n.lat), round6(n.lon)]);
