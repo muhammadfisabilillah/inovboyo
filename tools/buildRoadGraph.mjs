@@ -141,22 +141,12 @@ for (let i = 0; i < edges.length; i++) {
 
 console.log('node unik:', nodes.size, '-> polyline:', merged.length);
 
-// === Sambungkan komponen graf ===
-// Setelah filter jalan, sebagian jalan bisa terisolasi (tidak ada penghubung
-// karena way penghubung ikut terbuang). Sambungkan tiap komponen ke komponen
-// terbesar lewat pasangan node terdekat, agar semua titik bisa dirutekan.
+// === Komponen graf (laporan saja, TANPA bridge buatan) ===
+// Bridge lurus antar komponen menembus gedung/kanal; jangan dibuat. Graf lokal
+// hanya cadangan untuk routing offline. Rute utama memakai OSRM (jalan asli).
 {
   const nodeArrAll = Array.from(nodes.values());
   const nAll = nodeArrAll.length;
-  const dLatLon = (a, b) => {
-    const R = 6371000;
-    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-    const dLon = ((b.lon - a.lon) * Math.PI) / 180;
-    const la1 = (a.lat * Math.PI) / 180;
-    const la2 = (b.lat * Math.PI) / 180;
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)));
-  };
 
   // adjacency ringkas dari polyline
   const adj = Array.from({ length: nAll }, () => []);
@@ -185,33 +175,12 @@ console.log('node unik:', nodes.size, '-> polyline:', merged.length);
     nComp++;
   }
 
-  // komponen utama = terbesar
-  let mainIdx = 0;
-  for (let c = 1; c < nComp; c++) if (compNodes[c].length > compNodes[mainIdx].length) mainIdx = c;
-
-  const inMain = new Uint8Array(nComp);
-  inMain[mainIdx] = 1;
-  let bridges = 0;
-  for (let c = 0; c < nComp; c++) {
-    if (inMain[c]) continue;
-    // cari pasangan terdekat antara komponen c dan node yang sudah di-main
-    let bestA = -1, bestB = -1, bestD = Infinity;
-    for (const a of compNodes[c]) {
-      for (let c2 = 0; c2 < nComp; c2++) {
-        if (!inMain[c2]) continue;
-        for (const b of compNodes[c2]) {
-          const dd = dLatLon(nodeArrAll[a], nodeArrAll[b]);
-          if (dd < bestD) { bestD = dd; bestA = a; bestB = b; }
-        }
-      }
-    }
-    if (bestA !== -1) {
-      merged.push({ name: '(penghubung)', hw: 'unclassified', pts: [bestA, bestB] });
-      inMain[c] = 1;
-      bridges++;
-    }
+  const sizes = compNodes.map(c => c.length).sort((a, b) => b - a);
+  console.log('komponen:', nComp, '| sizes:', sizes.slice(0, 8).join(','));
+  if (nComp > 1) {
+    console.log('PERHATIAN: graf lokal terputus pada', nComp - 1,
+      'titik — routing lokal hanya mencakup komponen utama. Rute utama pakai OSRM.');
   }
-  console.log('komponen:', nComp, '| bridge ditambahkan:', bridges);
 }
 
 

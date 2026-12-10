@@ -4,7 +4,9 @@ import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../
 import { getEdgeStates, getIncidentModel } from '../../data/initialData';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
+import { osrmRoute } from '../../utils/osrmRoute';
 import type { SIERItem } from '../../types';
+import { useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 
 interface GeoMapProps {
@@ -138,8 +140,10 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     }
   }, [items, time, layers, selectedId, selectItem, edgeStates, routeFrom, routeTo]);
 
-  // Rute: mengikuti jalan asli OSM (bukan garis lurus). Titik asal = gerbang
-  // utama, tujuan = node terdekat dari kode rute (T01, T11, dst).
+  // Rute: mengikuti jalan asli via OSRM (gratis). Fallback: graf jalan OSM
+  // lokal (geoRoute), dan garis putus "perkiraan" bila keduanya gagal.
+  const [routeSrc, setRouteSrc] = useState<'osrm' | 'lokal' | 'perkiraan'>('osrm');
+
   useEffect(() => {
     const map = mapRef.current;
     const group = layerRef.current;
@@ -150,30 +154,67 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     const to = MAP_NODE_COORDS[routeTo];
     if (!from || !to) return;
 
-    const route = geoRoute({ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon });
-    if (!route) return;
+    let cancelled = false;
+    const layersGroup: L.Layer[] = [];
 
-    // Rute normal (abu, putus-putus): tanpa memperhitungkan gangguan.
-    L.polyline(route.pts, {
-      color: '#495057', weight: 4, opacity: 0.55, dashArray: '10 8',
-    }).addTo(group);
+    const addRoute = (pts: [number, number][], lenM: number, approx: boolean) => {
+      // Rute abu putus-putus (rute normal).
+      layersGroup.push(L.polyline(pts, {
+        color: '#495057', weight: 4, opacity: 0.5, dashArray: '10 8',
+      }).addTo(group));
 
-    // Rute terkini (hijau): sama geometri — di fase ini gangguan belum
-    // mengubah jalur di peta riil (status ruas tetap tampil dari edgeStates).
-    const halo = L.polyline(route.pts, { color: '#20C997', weight: 16, opacity: 0.2 }).addTo(group);
-    const outline = L.polyline(route.pts, { color: '#083D33', weight: 10, opacity: 0.9 }).addTo(group);
-    const main = L.polyline(route.pts, { color: '#20C997', weight: 7, opacity: 0.95 }).addTo(group);
-    const dash = L.polyline(route.pts, { color: '#FFFFFF', weight: 2, opacity: 0.9, dashArray: '6 10', className: 'route-dash' }).addTo(group);
+      if (approx) {
+        // Fallback tanpa routing: jangan menyamar sebagai jalan asli.
+        layersGroup.push(L.polyline(pts, {
+          color: '#F59F00', weight: 5, opacity: 0.85, dashArray: '3 8',
+        }).addTo(group));
+      } else {
+        layersGroup.push(L.polyline(pts, { color: '#20C997', weight: 16, opacity: 0.2 }).addTo(group));
+        layersGroup.push(L.polyline(pts, { color: '#083D33', weight: 10, opacity: 0.9 }).addTo(group));
+        layersGroup.push(L.polyline(pts, { color: '#20C997', weight: 7, opacity: 0.95 }).addTo(group));
+        layersGroup.push(L.polyline(pts, {
+          color: '#FFFFFF', weight: 2, opacity: 0.9, dashArray: '6 10', className: 'route-dash',
+        }).addTo(group));
+      }
 
-    // Titik asal (A) & tujuan (B).
-    L.circleMarker([from.lat, from.lon], {
-      radius: 8, color: '#fff', weight: 2.5, fillColor: '#0B6E78', fillOpacity: 1,
-    }).bindTooltip(`A · ${MAP_NODES[routeFrom]?.label || routeFrom}`).addTo(group);
-    L.circleMarker([to.lat, to.lon], {
-      radius: 8, color: '#fff', weight: 2.5, fillColor: '#20C997', fillOpacity: 1,
-    }).bindTooltip(`B · ${MAP_NODES[routeTo]?.label || routeTo} · ${(route.lenM / 1000).toFixed(2)} km`).addTo(group);
+      // Titik asal (A) & tujuan (B).
+      layersGroup.push(L.circleMarker([from.lat, from.lon], {
+        radius: 8, color: '#fff', weight: 2.5, fillColor: '#0B6E78', fillOpacity: 1,
+      }).bindTooltip(`A · ${MAP_NODES[routeFrom]?.label || routeFrom}`).addTo(group));
+      layersGroup.push(L.circleMarker([to.lat, to.lon], {
+        radius: 8, color: '#fff', weight: 2.5, fillColor: '#20C997', fillOpacity: 1,
+      }).bindTooltip(`B · ${MAP_NODES[routeTo]?.label || routeTo} · ${(lenM / 1000).toFixed(2)} km`).addTo(group));
+    };
 
-    return () => { halo.remove(); outline.remove(); main.remove(); dash.remove(); };
+    const fallbackLocal = () => {
+      if (cancelled) return;
+      const r = geoRoute({ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon });
+      if (r) {
+        setRouteSrc('lokal');
+        addRoute(r.pts, r.lenM, false);
+      } else {
+        // Graf lokal pun terputus: garis lurus, ditandai jelas sebagai perkiraan.
+        setRouteSrc('perkiraan');
+        addRoute([[from.lat, from.lon], [to.lat, to.lon]], 0, true);
+      }
+    };
+
+    osrmRoute({ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon })
+      .then(r => {
+        if (cancelled) return;
+        if (r) {
+          setRouteSrc('osrm');
+          addRoute(r.pts, r.lenM, false);
+        } else {
+          fallbackLocal();
+        }
+      })
+      .catch(fallbackLocal);
+
+    return () => {
+      cancelled = true;
+      layersGroup.forEach(l => l.remove());
+    };
   }, [routeFrom, routeTo, layers]);
 
   return (
@@ -194,6 +235,12 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-lg bg-white/92 px-3 py-2 text-right shadow-md">
         <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Peta satelit</p>
         <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {items.filter(x => x.kind === 'inc' && x.flow !== 'Selesai').length} kejadian aktif</p>
+        {routeSrc === 'perkiraan' && (
+          <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">Rute perkiraan — jalan tidak tersambung</p>
+        )}
+        {routeSrc === 'lokal' && (
+          <p className="mt-1 text-[9px] text-slate-400">rute: graf OSM lokal (offline)</p>
+        )}
       </div>
     </div>
   );
