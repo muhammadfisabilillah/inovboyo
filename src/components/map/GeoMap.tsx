@@ -18,6 +18,7 @@ interface GeoMapProps {
   layers: Record<string, boolean>;
   routeFrom: string;
   routeTo: string;
+  debugMode?: boolean;
 }
 
 const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false;
@@ -45,10 +46,12 @@ const incidentIcon = (emoji: string, isNew: boolean, selected: boolean) =>
     iconAnchor: [15, 15],
   });
 
-export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo }: GeoMapProps) {
+export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo, debugMode = false }: GeoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const debugRef = useRef<L.LayerGroup | null>(null);
+  const [clicked, setClicked] = useState<{ lat: number; lon: number } | null>(null);
 
   // Inisialisasi peta satelit sekali.
   useEffect(() => {
@@ -65,11 +68,13 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       maxZoom: 19,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
+    debugRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      debugRef.current = null;
     };
   }, []);
 
@@ -149,6 +154,41 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
         });
     }
   }, [items, time, layers, selectedId, selectItem, edgeStates, routeFrom, routeTo]);
+
+  // Debug: label tiap titik peta (MAP_NODE_COORDS) + klik untuk baca lat/lon.
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = debugRef.current;
+    if (!map || !group) return;
+    group.clearLayers();
+    if (!debugMode) return;
+
+    const ids = Object.keys(MAP_NODE_COORDS);
+    ids.forEach(id => {
+      const c = MAP_NODE_COORDS[id];
+      const el = document.createElement('div');
+      el.style.cssText =
+        'display:flex;flex-direction:column;align-items:center;pointer-events:none';
+      el.innerHTML =
+        `<span style="font:700 10px/1 Inter,system-ui,sans-serif;color:#102C35;background:#FDE047;padding:1px 4px;border-radius:3px;border:1px solid #102C35;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)">${id}</span>` +
+        `<span style="width:2px;height:10px;background:#102C35"></span>` +
+        `<span style="width:7px;height:7px;border-radius:50%;background:#E03131;border:1.5px solid #fff;box-shadow:0 0 0 1px #102C35"></span>`;
+      L.marker([c.lat, c.lon], {
+        icon: L.divIcon({ className: '', html: el, iconSize: [0, 0], iconAnchor: [0, 28] }),
+        interactive: false,
+        zIndexOffset: 900,
+      }).addTo(group);
+    });
+
+    const onMapClick = (e: L.LeafletMouseEvent) => {
+      setClicked({ lat: e.latlng.lat, lon: e.latlng.lng });
+      L.circleMarker(e.latlng, {
+        radius: 5, color: '#102C35', weight: 2, fillColor: '#FDE047', fillOpacity: 1,
+      }).addTo(group);
+    };
+    map.on('click', onMapClick);
+    return () => { map.off('click', onMapClick); };
+  }, [debugMode]);
 
   // Rute: mengikuti jalan asli via OSRM (gratis). Fallback: graf jalan OSM
   // lokal (geoRoute), dan garis putus "perkiraan" bila keduanya gagal.
@@ -252,6 +292,23 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
           <p className="mt-1 text-[9px] text-slate-400">rute: graf OSM lokal (offline)</p>
         )}
       </div>
+      {/* Debug mode: koordinat titik yang diklik */}
+      {debugMode && (
+        <div className="absolute bottom-3 right-3 z-[400] rounded-lg bg-[#102C35]/95 px-3 py-2 font-mono text-[11px] text-teal-100 shadow-lg">
+          {clicked
+            ? `lat ${clicked.lat.toFixed(6)} · lon ${clicked.lon.toFixed(6)}`
+            : 'klik peta untuk membaca koordinat'}
+          {clicked && (
+            <button
+              type="button"
+              onClick={() => { if (clicked) void navigator.clipboard?.writeText(`${clicked.lat.toFixed(6)},${clicked.lon.toFixed(6)}`); }}
+              className="ml-2 rounded bg-teal-700 px-1.5 py-0.5 text-[9px] font-bold text-white hover:bg-teal-600"
+            >
+              copy
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
