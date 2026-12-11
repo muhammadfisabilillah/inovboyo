@@ -38,7 +38,7 @@ for (let lat = LAT0; lat < LAT1; lat += STEP) {
         ok++;
         done = true;
         process.stdout.write('.');
-      } catch (e) {
+      } catch {
         if (attempt === 2) { fail++; process.stdout.write('X'); }
       }
     }

@@ -9,31 +9,31 @@ const CONCURRENCY = 3; // jangan banjir server publik
 const CACHE = new URL('../segment_cache.json', import.meta.url);
 const OUT = new URL('../src/data/segmentGeometry.ts', import.meta.url);
 
-// === Titik status (sama dengan MAP_NODE_COORDS) ===
+// === Titik status (sama dengan MAP_NODE_COORDS di src/utils/mapGeo.ts) ===
 const MAP_NODE_COORDS = {
   G: { lat: -7.3330, lon: 112.7525 },
   D: { lat: -7.3325, lon: 112.7515 },
   CC: { lat: -7.3319, lon: 112.7505 },
   IP: { lat: -7.3328, lon: 112.7525 },
   A1: { lat: -7.3322, lon: 112.7535 },
-  A2: { lat: -7.3315, lon: 112.7555 },
-  A3: { lat: -7.3305, lon: 112.7560 },
+  A2: { lat: -7.331862, lon: 112.755390 },
+  A3: { lat: -7.329821, lon: 112.756400 },
   A4: { lat: -7.3295, lon: 112.7575 },
   N1: { lat: -7.3330, lon: 112.7540 },
-  N2: { lat: -7.3325, lon: 112.7560 },
-  N3: { lat: -7.3305, lon: 112.7580 },
+  N2: { lat: -7.332688, lon: 112.755352 },
+  N3: { lat: -7.330841, lon: 112.758641 },
   N4: { lat: -7.3290, lon: 112.7590 },
   S1: { lat: -7.3315, lon: 112.7520 },
   S2: { lat: -7.3305, lon: 112.7535 },
   S3: { lat: -7.3290, lon: 112.7560 },
   S4: { lat: -7.3275, lon: 112.7585 },
   T11: { lat: -7.3300, lon: 112.7520 },
-  T01: { lat: -7.3290, lon: 112.7550 },
-  T04: { lat: -7.3305, lon: 112.7575 },
+  T01: { lat: -7.329157, lon: 112.755143 },
+  T04: { lat: -7.331029, lon: 112.758141 },
   T08: { lat: -7.3290, lon: 112.7540 },
   T02: { lat: -7.3315, lon: 112.7515 },
   T10: { lat: -7.3280, lon: 112.7570 },
-  T09: { lat: -7.3295, lon: 112.7550 },
+  T09: { lat: -7.329186, lon: 112.754540 },
 };
 
 // === Ruas status (sama dengan MAP_EDGES) ===
@@ -68,8 +68,22 @@ const MAP_EDGES = [
   { k: 'T10-S4', a: 'T10', b: 'S4' },
 ];
 
-const distM = null; // tidak dipakai — jarak dari OSRM (route.distance)
+// Jarak meter (haversine) — tidak lagi dipakai untuk validasi cache.
+const distM = null;
 void distM;
+
+// Cache dianggap valid hanya bila endpoint INPUT saat komputasi sama dengan
+// endpoint sekarang (±0.5 m). Geometri OSRM men-snap ke jalan, jadi titik
+// pertama/terakhir geometri TIDAK boleh dipakai sebagai pembanding.
+const CACHE_TOL_DEG = 5e-6;
+function cacheValid(c, a, b) {
+  if (!c?.pts || c.pts.length < 2) return false;
+  if (!c.from || !c.to) return false; // cache lama tanpa endpoint: route ulang
+  return Math.abs(c.from.lat - a.lat) <= CACHE_TOL_DEG
+    && Math.abs(c.from.lon - a.lon) <= CACHE_TOL_DEG
+    && Math.abs(c.to.lat - b.lat) <= CACHE_TOL_DEG
+    && Math.abs(c.to.lon - b.lon) <= CACHE_TOL_DEG;
+}
 
 // === Cache: pakai hasil sebelumnya bila ada ===
 let cached = {};
@@ -107,26 +121,36 @@ async function pooled(items, worker) {
 const tasks = MAP_EDGES.map(e => {
   const a = MAP_NODE_COORDS[e.a];
   const b = MAP_NODE_COORDS[e.b];
-  return { k: e.k, a, b, cached: cached[e.k] };
+  const c = cached[e.k];
+  return { k: e.k, a, b, cached: c, valid: cacheValid(c, a, b) };
 });
 
 const results = await pooled(tasks, async (t) => {
-  if (t.cached?.pts?.length > 1) {
+  if (t.valid) {
     console.log('  cache:', t.k);
     return { pts: t.cached.pts, lenM: t.cached.lenM, src: 'cache' };
   }
+  if (t.cached) console.log('  stale:', t.k, '(endpoint berubah — route ulang)');
   const r = await osrm(t.a, t.b);
   console.log('  osrm :', t.k, Math.round(r.lenM) + 'm', r.pts.length, 'titik');
-  return { pts: r.pts, lenM: r.lenM, src: 'osrm' };
+  return { pts: r.pts, lenM: r.lenM, src: 'osrm', from: t.a, to: t.b };
 });
 
 const out = {};
+const cacheOut = {};
 let fail = 0;
 results.forEach((r, i) => {
   const k = tasks[i].k;
   if (r && r.pts) {
-    // "src" hanya untuk log — tidak ditulis ke TS (tipe SegmentGeom tak memilikinya).
+    // TS hanya pts + lenM (sesuai tipe SegmentGeom).
     out[k] = { pts: r.pts, lenM: Math.round(r.lenM) };
+    // Cache menyimpan endpoint input untuk validasi di run berikutnya.
+    cacheOut[k] = {
+      pts: r.pts,
+      lenM: Math.round(r.lenM),
+      from: r.from ?? tasks[i].cached?.from,
+      to: r.to ?? tasks[i].cached?.to,
+    };
   } else {
     out[k] = null;
     fail++;
@@ -155,5 +179,5 @@ export const SEGMENT_GEOM: Record<string, SegmentGeom | null> = ${JSON.stringify
 `;
 
 writeFileSync(OUT, ts);
-writeFileSync(CACHE, JSON.stringify(out, null, 1));
+writeFileSync(CACHE, JSON.stringify(cacheOut, null, 1));
 console.log('ditulis:', OUT.pathname, '&', CACHE.pathname);

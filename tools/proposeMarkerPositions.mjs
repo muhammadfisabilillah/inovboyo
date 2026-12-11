@@ -178,7 +178,6 @@ const MAP_NODE_COORDS = {
 };
 
 const FIX = ['A2', 'N2', 'A3', 'T04', 'N3', 'T08', 'T01', 'T09', 'S3'];
-const IMMOVABLE = Object.keys(MAP_NODE_COORDS).filter(k => !FIX.includes(k));
 
 // === Diagnosa posisi lama ===
 console.log('\n=== POSISI LAMA ===');
