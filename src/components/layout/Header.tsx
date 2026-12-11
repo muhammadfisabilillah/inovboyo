@@ -46,7 +46,7 @@ export function Header() {
     { id: 't-kendala', label: 'Daftar Kendala', short: 'Kendala', group: 'Operasional', icon: ListChecks },
     { id: 't-tugas', label: 'Tugas PIC', short: 'Tugas', group: 'Operasional', icon: ClipboardCheck },
     { id: 't-cctv', label: 'CCTV & Dashcam AI', short: 'CCTV', group: 'Operasional', icon: ScanLine },
-    { id: 't-tenan', label: 'Tenan & Kontrak', short: 'Tenan', group: 'Operasional', icon: Building2 },
+    { id: 't-tenan', label: 'Industri & Kontrak', short: 'Industri', group: 'Operasional', icon: Building2 },
     { id: 't-lap', label: 'Ringkasan & Laporan', short: 'Laporan', group: 'Wawasan', icon: FileBarChart2 },
     { id: 't-gal', label: 'Contoh Deteksi AI', short: 'Deteksi', group: 'Wawasan', icon: Activity },
     { id: 't-arch', label: 'Arsitektur', short: 'Arsitektur', group: 'Wawasan', icon: LayoutDashboard },
@@ -95,7 +95,7 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 py-1.5 xl:ml-0">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 py-1.5 xl:ml-0">
           <div className="hidden items-center gap-1.5 rounded-full border border-emerald-300/15 bg-emerald-300/10 px-2.5 py-1.5 sm:flex">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             <span className="text-[10px] font-semibold text-emerald-100">Simulasi aktif</span>
@@ -111,7 +111,6 @@ export function Header() {
             {mobileNavOpen ? <X className="h-4 w-4" /> : activeTabMeta ? <activeTabMeta.icon className="h-4 w-4 text-teal-200" /> : null}
             <span>{mobileNavOpen ? 'Tutup' : activeTabMeta?.short ?? 'Menu'}</span>
           </button>
-          </div>
         {/* Speed Control */}
         <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5">
           {([1, 5, 10] as const).map(s => (
@@ -246,6 +245,7 @@ export function Header() {
           >
             Keluar
           </button>
+        </div>
         </div>
       </div>
 

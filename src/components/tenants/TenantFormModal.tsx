@@ -32,7 +32,7 @@ export function TenantFormModal({ isOpen, onClose, initial, onSubmit, canSubmit 
   const [form, setForm] = useState<Omit<Tenant, 'id'>>(initial ? { ...initial } : EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Reset form saat modal dibuka untuk tenan berbeda.
+  // Reset form saat modal dibuka untuk industri berbeda.
   const [lastInit, setLastInit] = useState<string | null>(null);
   const initKey = initial?.id ?? 'new';
   if (isOpen && initKey !== lastInit) {
@@ -47,7 +47,7 @@ export function TenantFormModal({ isOpen, onClose, initial, onSubmit, canSubmit 
 
   const validate = (): boolean => {
     const e: Record<string, string> = {};
-    if (!form.nama.trim()) e.nama = 'Nama tenan wajib diisi';
+    if (!form.nama.trim()) e.nama = 'Nama industri wajib diisi';
     if (!form.kontrakMulai) e.kontrakMulai = 'Tanggal mulai wajib';
     if (!form.kontrakAkhir) e.kontrakAkhir = 'Tanggal akhir wajib';
     if (form.kontrakMulai && form.kontrakAkhir && form.kontrakAkhir <= form.kontrakMulai) {
@@ -72,8 +72,8 @@ export function TenantFormModal({ isOpen, onClose, initial, onSubmit, canSubmit 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initial ? 'Edit tenan' : 'Tambah tenan baru'}
-      subtitle={initial ? `Perbarui data ${initial.nama}` : 'Daftarkan tenan baru kawasan SIER'}
+      title={initial ? 'Edit industri' : 'Tambah industri baru'}
+      subtitle={initial ? `Perbarui data ${initial.nama}` : 'Daftarkan industri baru kawasan SIER'}
       size="lg"
     >
       <div className="space-y-3">
@@ -153,14 +153,14 @@ export function TenantFormModal({ isOpen, onClose, initial, onSubmit, canSubmit 
 
         {!canSubmit && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-            Hanya Operator / Manajemen yang dapat menyimpan perubahan tenan.
+            Hanya Operator / Manajemen yang dapat menyimpan perubahan industri.
           </p>
         )}
 
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" onClick={onClose}>Batal</Button>
           <Button variant="primary" onClick={handleSubmit} disabled={!canSubmit}>
-            {initial ? 'Simpan perubahan' : 'Tambah tenan'}
+            {initial ? 'Simpan perubahan' : 'Tambah industri'}
           </Button>
         </div>
       </div>

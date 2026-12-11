@@ -26,7 +26,7 @@ function contractProgress(t: Tenant, ref = today()): number {
   return Math.max(0, Math.min(1, (ref.getTime() - start) / (end - start)));
 }
 
-// Tenan dianggap aktif selama kontrak belum lewat (termasuk "Segera berakhir").
+// Industri dianggap aktif selama kontrak belum lewat (termasuk "Segera berakhir").
 const isActive = (t: Tenant) => t.status !== 'Berakhir';
 
 function daysLeftLabel(days: number): { text: string; tone: 'red' | 'amber' | 'green' | 'gray' } {
@@ -50,7 +50,7 @@ const PROGRESS_COLOR: Record<string, string> = {
   gray: '#ADB5BD',
 };
 
-// Radar kontrak: tenan yang jatuh tempo ≤ 90 hari (masih aktif).
+// Radar kontrak: industri yang jatuh tempo ≤ 90 hari (masih aktif).
 function useExpiringTenants(tenants: Tenant[]) {
   return useMemo(
     () => tenants
@@ -68,7 +68,7 @@ function SummaryTiles({ expiring, tenants }: { expiring: Tenant[]; tenants: Tena
   const pma = active.filter(t => t.asal === 'PMA').length;
 
   const tiles = [
-    { icon: Building2, label: 'Tenan aktif', value: String(active.length), sub: `${tenants.length} total terdaftar`, color: 'text-teal-700 bg-teal-50' },
+    { icon: Building2, label: 'Industri aktif', value: String(active.length), sub: `${tenants.length} total terdaftar`, color: 'text-teal-700 bg-teal-50' },
     { icon: Users, label: 'Tenaga kerja', value: totalKaryawan.toLocaleString('id-ID'), sub: 'orang (kawasan)', color: 'text-blue-700 bg-blue-50' },
     { icon: Ruler, label: 'Lahan disewakan', value: `${(totalLuas / 10000).toFixed(1)} ha`, sub: `${totalLuas.toLocaleString('id-ID')} m²`, color: 'text-emerald-700 bg-emerald-50' },
     { icon: Briefcase, label: 'PMA / PMDN', value: `${pma} / ${active.length - pma}`, sub: 'komposisi asal modal', color: 'text-violet-700 bg-violet-50' },
@@ -107,7 +107,7 @@ function ContractRadar({ expiring, onSelect }: { expiring: Tenant[]; onSelect: (
       <div className="flex items-center gap-2 border-b border-amber-200 px-4 py-3">
         <TriangleAlert className="h-4 w-4 text-amber-600" />
         <h2 className="text-sm font-semibold text-slate-900">Radar kontrak</h2>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{expiring.length} tenan</span>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{expiring.length} industri</span>
         <span className="ml-auto text-[10px] text-slate-500">jatuh tempo ≤ 90 hari</span>
       </div>
       <ul className="divide-y divide-amber-100">
@@ -134,7 +134,7 @@ function ContractRadar({ expiring, onSelect }: { expiring: Tenant[]; onSelect: (
   );
 }
 
-// === Baris tabel tenan ===
+// === Baris tabel industri ===
 function TenantRow({ t, onSelect, selected, incidentCounts }: {
   t: Tenant;
   onSelect: (t: Tenant) => void;
@@ -192,7 +192,7 @@ function TenantRow({ t, onSelect, selected, incidentCounts }: {
   );
 }
 
-// === Detail tenan (panel kanan) ===
+// === Detail industri (panel kanan) ===
 function TenantDetail({ t, onClose, incidentCounts, onEdit, onDelete, canEdit }: {
   t: Tenant;
   onClose: () => void;
@@ -206,7 +206,7 @@ function TenantDetail({ t, onClose, incidentCounts, onEdit, onDelete, canEdit }:
   const label = daysLeftLabel(left);
   const prog = contractProgress(t);
 
-  // Riwayat kejadian di kavling tenan (dari data insiden aktif/riwayat).
+  // Riwayat kejadian di kavling industri (dari data insiden aktif/riwayat).
   const relatedIncidents = items.filter(
     (x): x is Extract<SIERItem, { kind: 'inc' }> => {
       if (x.kind !== 'inc') return false;
@@ -214,7 +214,7 @@ function TenantDetail({ t, onClose, incidentCounts, onEdit, onDelete, canEdit }:
       return cfg?.lokCode === t.kavling || cfg?.tenant === t.kavling;
     },
   );
-  // Aset di kavling tenan.
+  // Aset di kavling industri.
   const relatedAssets = items.filter(
     (x): x is Extract<SIERItem, { kind: 'aset' }> => x.kind === 'aset' && x.id === t.kavling,
   );
@@ -223,7 +223,7 @@ function TenantDetail({ t, onClose, incidentCounts, onEdit, onDelete, canEdit }:
     <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
       <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-teal-50/50 px-4 py-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">Profil tenan</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">Profil industri</p>
           <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-900">{t.nama}</h3>
           <p className="text-[11px] text-slate-500">{t.bidang} · {t.asal} · {t.id}</p>
         </div>
@@ -342,7 +342,7 @@ async function exportTenantsExcel(refTimeLabel: string, tenants: Tenant[]) {
     const left = contractDaysLeft(t);
     return {
       'No': i + 1,
-      'ID Tenan': t.id,
+      'ID Industri': t.id,
       'Nama Perusahaan': t.nama,
       'Sektor': t.bidang,
       'Produk yang Dijual': t.produk,
@@ -361,19 +361,19 @@ async function exportTenantsExcel(refTimeLabel: string, tenants: Tenant[]) {
   });
   const sheet = XLSX.utils.json_to_sheet(rows);
   sheet['!cols'] = [5, 9, 30, 22, 34, 11, 9, 13, 14, 10, 20, 16, 15, 16, 10, 15].map(wch => ({ wch }));
-  XLSX.utils.book_append_sheet(wb, sheet, 'Daftar Tenan');
+  XLSX.utils.book_append_sheet(wb, sheet, 'Daftar Industri');
 
   const summary = XLSX.utils.aoa_to_sheet([
-    ['REKAP TENAN KAWASAN INDUSTRI SIER'],
+    ['REKAP INDUSTRI KAWASAN SIER'],
     ['Disusun', refTimeLabel],
     ['Keterangan', 'Data dummy/ilustrasi, bukan data kontrak sebenarnya'],
     [],
     ['Metrik', 'Nilai'],
-    ['Total tenan terdaftar', tenants.length],
-    ['Tenan aktif', tenants.filter(isActive).length],
-    ['Tenan segera berakhir (≤ 365 hari)', tenants.filter(t => t.status === 'Segera berakhir').length],
-    ['Tenan PMA', tenants.filter(t => t.asal === 'PMA' && isActive(t)).length],
-    ['Tenan PMDN', tenants.filter(t => t.asal === 'PMDN' && isActive(t)).length],
+    ['Total industri terdaftar', tenants.length],
+    ['Industri aktif', tenants.filter(isActive).length],
+    ['Industri segera berakhir (≤ 365 hari)', tenants.filter(t => t.status === 'Segera berakhir').length],
+    ['Industri PMA', tenants.filter(t => t.asal === 'PMA' && isActive(t)).length],
+    ['Industri PMDN', tenants.filter(t => t.asal === 'PMDN' && isActive(t)).length],
     ['Total tenaga kerja', tenants.filter(isActive).reduce((n, t) => n + t.karyawan, 0)],
     ['Total luas lahan (m²)', tenants.filter(isActive).reduce((n, t) => n + t.luasLahan, 0)],
     ['Kontrak jatuh tempo ≤ 90 hari', tenants.filter(t => isActive(t) && contractDaysLeft(t) <= 90 && contractDaysLeft(t) >= 0).length],
@@ -381,7 +381,7 @@ async function exportTenantsExcel(refTimeLabel: string, tenants: Tenant[]) {
   summary['!cols'] = [{ wch: 32 }, { wch: 30 }];
   XLSX.utils.book_append_sheet(wb, summary, 'Rekap');
 
-  XLSX.writeFile(wb, `Daftar_Tenan_SIER_${refTimeLabel.replace(/[:\s]/g, '')}.xlsx`);
+  XLSX.writeFile(wb, `Daftar_Industri_SIER_${refTimeLabel.replace(/[:\s]/g, '')}.xlsx`);
 }
 
 // === Tab utama ===
@@ -390,7 +390,7 @@ export function TenantsTab() {
   const { addTenant, updateTenant, deleteTenant, resetTenants } = useAppStore();
   const { user, items } = useAppStore();
 
-  // Operator & Manajemen boleh mengubah data tenan.
+  // Operator & Manajemen boleh mengubah data industri.
   const canEdit = user?.role === 'op' || user?.role === 'mgmt';
 
   const expiring = useExpiringTenants(tenants);
@@ -436,7 +436,7 @@ export function TenantsTab() {
     deleteTenant(t.id);
     setConfirmDelete(null);
     if (selectedId === t.id) setSelectedId(null);
-    pushToast('Tenan dihapus: ' + t.nama, 'info');
+    pushToast('Industri dihapus: ' + t.nama, 'info');
   };
 
   return (
@@ -449,9 +449,9 @@ export function TenantsTab() {
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-teal-100/10 text-teal-200"><Building2 className="h-5 w-5" /></span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-100">Manajemen tenan</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Direktori tenan &amp; kontrak</h1>
-              <p className="mt-1 max-w-2xl text-sm text-slate-300">Data tenan kawasan, masa kontrak, dan keterkaitan dengan aset serta kejadian. Klik baris untuk detail.</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-100">Manajemen industri</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Direktori industri &amp; kontrak</h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-300">Data industri kawasan, masa kontrak, dan keterkaitan dengan aset serta kejadian. Klik baris untuk detail.</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:self-end">
@@ -459,10 +459,10 @@ export function TenantsTab() {
               type="button"
               onClick={openAdd}
               disabled={!canEdit}
-              title={canEdit ? 'Tambah tenan baru' : 'Hanya Operator/Manajemen yang dapat menambah'}
+              title={canEdit ? 'Tambah industri baru' : 'Hanya Operator/Manajemen yang dapat menambah'}
               className="inline-flex items-center gap-2 self-start rounded-lg bg-teal-300 px-3.5 py-2 text-xs font-bold text-[#102C35] transition hover:bg-teal-200 sm:self-end"
             >
-              <Plus className="h-4 w-4" /> Tambah tenan
+              <Plus className="h-4 w-4" /> Tambah industri
             </Button>
             <Button
               type="button"
@@ -512,7 +512,7 @@ export function TenantsTab() {
               <table>
                 <thead>
                   <tr>
-                    <th>Tenan</th>
+                    <th>Industri</th>
                     <th>Kavling</th>
                     <th>Luas</th>
                     <th>PIC</th>
@@ -526,7 +526,7 @@ export function TenantsTab() {
                     <TenantRow key={t.id} t={t} onSelect={x => setSelectedId(x.id)} selected={selected?.id === t.id} incidentCounts={incidentCounts} />
                   ))}
                   {!filtered.length && (
-                    <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-400">Tidak ada tenan yang cocok dengan filter.</td></tr>
+                    <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-400">Tidak ada industri yang cocok dengan filter.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -559,17 +559,17 @@ export function TenantsTab() {
             />
           ) : (
             <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
-              <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3"><Calendar className="h-4 w-4 text-slate-400" /><h2 className="text-sm font-semibold text-slate-900">Detail tenan</h2></div>
+              <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3"><Calendar className="h-4 w-4 text-slate-400" /><h2 className="text-sm font-semibold text-slate-900">Detail industri</h2></div>
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <Building2 className="h-5 w-5 text-slate-300" />
-                <p className="text-xs leading-relaxed text-slate-500">Pilih tenan pada tabel atau radar kontrak untuk melihat profil, masa kontrak, dan riwayat kejadiannya.</p>
+                <p className="text-xs leading-relaxed text-slate-500">Pilih industri pada tabel atau radar kontrak untuk melihat profil, masa kontrak, dan riwayat kejadiannya.</p>
               </div>
             </article>
           )}
         </div>
       </div>
 
-      {/* Modal tambah/edit tenan */}
+      {/* Modal tambah/edit industri */}
       <TenantFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -578,7 +578,7 @@ export function TenantsTab() {
         onSubmit={data => {
           if (editTarget) {
             updateTenant(editTarget.id, data);
-            pushToast('Data tenan diperbarui: ' + data.nama, 'success');
+            pushToast('Data industri diperbarui: ' + data.nama, 'success');
           } else {
             addTenant(data);
           }
@@ -587,7 +587,7 @@ export function TenantsTab() {
 
       {/* Konfirmasi hapus */}
       {confirmDelete && (
-        <Modal isOpen onClose={() => setConfirmDelete(null)} title="Hapus tenan?" size="sm">
+        <Modal isOpen onClose={() => setConfirmDelete(null)} title="Hapus industri?" size="sm">
           <p className="text-sm text-slate-700">
             Yakin menghapus <strong>{confirmDelete.nama}</strong> ({confirmDelete.kavling})? Tindakan ini tidak bisa dibatalkan.
           </p>
