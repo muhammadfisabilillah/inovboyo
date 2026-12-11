@@ -10,6 +10,7 @@ import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
 import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
+import { LAYER_META, UTILITY_STATUS_COLOR } from '../../data/utilities';
 import { cn, getFlowBadgeClass } from '../../utils/helpers';
 import type { SIERItem } from '../../types';
 
@@ -217,13 +218,14 @@ function MapToolbar({
   const [open, setOpen] = useState(false);
   // Tombol status aset & rute memakai state sendiri; sisanya dari LAYERS.
   const toggleDefs = [
-    { id: 'Bangunan', label: 'Gudang' },
-    { id: 'Pompa', label: 'Pompa' },
-    { id: 'IPAL K-05', label: 'IPAL' },
-    { id: 'PJU', label: 'PJU' },
-    { id: 'CCTV', label: 'CCTV' },
-    { id: 'lyr-traffic', label: 'Status jalan' },
-    { id: 'lyr-inc', label: 'Kejadian' },
+    { id: 'Bangunan', label: 'Industri', color: LAYER_META.Bangunan.color },
+    { id: 'Air', label: 'Air', color: LAYER_META.Air.color },
+    { id: 'Listrik', label: 'Listrik', color: LAYER_META.Listrik.color },
+    { id: 'IPAL K-05', label: 'IPAL', color: LAYER_META['IPAL K-05'].color },
+    { id: 'PJU', label: 'PJU', color: LAYER_META.PJU.color },
+    { id: 'CCTV', label: 'CCTV', color: LAYER_META.CCTV.color },
+    { id: 'lyr-traffic', label: 'Status jalan', color: '#2F9E44' },
+    { id: 'lyr-inc', label: 'Kejadian', color: '#E8590C' },
   ];
 
   return (
@@ -278,6 +280,7 @@ function MapToolbar({
           {toggleDefs.map(layer => (
             <label key={layer.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-2 py-0.5 text-[11px] text-slate-700 transition hover:bg-slate-50">
               <input type="checkbox" checked={layers[layer.id] !== false} onChange={event => setLayers({ ...layers, [layer.id]: event.target.checked })} className="h-3.5 w-3.5 rounded border-slate-300 text-teal-700" />
+              <span className="h-2 w-2 rounded-full" style={{ background: layer.color }} />
               {layer.label}
             </label>
           ))}
@@ -311,10 +314,13 @@ const LEGEND = [
   { label: 'Macet', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#E8590C' }} /> },
   { label: 'Ditutup', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#E03131' }} /> },
   { label: 'Rute', swatch: <span className="h-[5px] w-5 rounded-full" style={{ background: '#20C997' }} /> },
-  { label: 'Aset', swatch: <span className="h-3 w-3 rounded-[3px] border-2 border-emerald-600 bg-white" /> },
-  { label: 'Kejadian', swatch: <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-orange-500 bg-white text-[7px]">!</span> },
-  { label: 'PJU padam', swatch: <span className="h-3 w-3 rounded-full border border-red-700 bg-red-700" /> },
-  { label: 'PJU menyala', swatch: <span className="h-3 w-3 rounded-full border border-yellow-600 bg-[#FFE066]" /> },
+  { label: 'Industri', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META.Bangunan.color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'Air', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META.Air.color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'Listrik', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META.Listrik.color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'IPAL', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META['IPAL K-05'].color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'PJU', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META.PJU.color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'CCTV', swatch: <span className="h-3 w-3 rounded-full border-2" style={{ background: LAYER_META.CCTV.color, borderColor: UTILITY_STATUS_COLOR.Normal }} /> },
+  { label: 'Gangguan/padam', swatch: <span className="h-3 w-3 rounded-full border-2 border-[#D9480F] bg-white" /> },
 ];
 
 function MapLegend() {

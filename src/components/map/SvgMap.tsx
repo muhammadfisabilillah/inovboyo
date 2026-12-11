@@ -16,6 +16,9 @@ interface SvgMapProps {
 }
 
 const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false;
+// Peta alias: lapisan SVG lama 'Pompa' kini dikendalikan toggle 'Air'.
+const ALIAS: Record<string, string> = { Pompa: 'Air' };
+const layerOn = (layers: Record<string, boolean>, id: string) => on(layers, ALIAS[id] ?? id);
 
 // Lapisan latar yang diambil apa adanya dari prototipe. Setelah HTML dipasang lewat
 // dangerouslySetInnerHTML, class "fixed" ditambahkan langsung ke grup PJU yang sudah diperbaiki
@@ -98,7 +101,7 @@ export function SvgMap({ items, time, selectedId, selectItem, layers, routeFrom,
 
       {/* Background skematik dari prototipe (per lapisan, bisa disembunyikan) */}
       {MAP_SVG_SEGMENTS.map((seg, i) =>
-        seg.id && !on(layers, seg.id) ? null : (
+        seg.id && !layerOn(layers, seg.id) ? null : (
           <SegmentLayer key={i} html={seg.html} fixed={fixedPju} />
         )
       )}

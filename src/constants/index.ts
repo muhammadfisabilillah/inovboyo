@@ -272,10 +272,11 @@ export const FLOW_OPTIONS = ['Normal', 'Terdeteksi', 'Terverifikasi', 'Ditugaska
 export const PIC_OPTIONS = ['Teknik', 'Keamanan', 'Lingkungan', 'Bisnis'];
 
 export const LAYERS = [
-  { id: 'Bangunan', label: 'Okupansi lahan & gudang', defaultOn: true },
-  { id: 'Pompa', label: 'Utilitas air (pompa)', defaultOn: true },
+  { id: 'Bangunan', label: 'Industri', defaultOn: true },
+  { id: 'Air', label: 'Air', defaultOn: true },
+  { id: 'Listrik', label: 'Listrik', defaultOn: true },
   { id: 'IPAL K-05', label: 'IPAL', defaultOn: true },
-  { id: 'PJU', label: 'PJU (listrik)', defaultOn: true },
+  { id: 'PJU', label: 'PJU', defaultOn: true },
   { id: 'CCTV', label: 'CCTV', defaultOn: true },
   { id: 'Kartu status SIER09', label: 'Status aset', defaultOn: true },
   { id: 'lyr-traffic', label: 'Status ruas jalan', defaultOn: true },

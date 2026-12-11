@@ -3,12 +3,47 @@ import L from 'leaflet';
 import { MAP_NODES, MAP_EDGES, EDGE_COLORS, SCENARIOS, STATUS_COLORS } from '../../constants';
 import { getEdgeStates, getIncidentModel } from '../../data/initialData';
 import { SEGMENT_GEOM } from '../../data/segmentGeometry';
-import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER } from '../../utils/mapGeo';
+import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, type UtilityLayer, type UtilityPoint } from '../../data/utilities';
 import type { SIERItem } from '../../types';
 import { useState } from 'react';
 import 'leaflet/dist/leaflet.css';
+
+// Lapisan utilitas yang digambar sebagai layer group Leaflet sungguhan.
+const UTILITY_LAYERS: UtilityLayer[] = ['Bangunan', 'Air', 'Listrik', 'IPAL K-05', 'PJU', 'CCTV'];
+
+// Ikon titik utilitas: lingkaran berwarna status + inisial lapisan.
+const utilityIcon = (p: UtilityPoint) => {
+  const meta = LAYER_META[p.layer];
+  const color = UTILITY_STATUS_COLOR[p.status];
+  return L.divIcon({
+    className: '',
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:${meta.color};border:2.5px solid ${color};color:#fff;font:700 8px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${meta.short}</span>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+    popupAnchor: [0, -8],
+  });
+};
+
+// Popup: judul, status, metrik dummy, dan PIC.
+const utilityPopup = (p: UtilityPoint) => {
+  const meta = LAYER_META[p.layer];
+  const color = UTILITY_STATUS_COLOR[p.status];
+  const rows = p.metrics
+    .map(([k, v]) => `<tr><td style="padding:1px 8px 1px 0;color:#64748b">${k}</td><td style="font-weight:600;color:#0f172a">${v}</td></tr>`)
+    .join('');
+  return (
+    `<div style="min-width:190px;font:12px/1.4 system-ui,sans-serif">` +
+    `<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${meta.color}">${meta.label}</div>` +
+    `<div style="font-size:13px;font-weight:700;color:#0f172a;margin:1px 0 3px">${p.label}</div>` +
+    `<div style="margin-bottom:4px"><span style="display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:700;color:#fff;background:${color}">${p.status}</span>` +
+    `<span style="margin-left:6px;font-size:10px;color:#475569">PIC ${p.pic}</span></div>` +
+    `<table style="font-size:11px">${rows}</table>` +
+    `</div>`
+  );
+};
 
 interface GeoMapProps {
   items: SIERItem[];
@@ -51,14 +86,22 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const debugRef = useRef<L.LayerGroup | null>(null);
+  const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
   const [clicked, setClicked] = useState<{ lat: number; lon: number } | null>(null);
 
-  // Inisialisasi peta satelit sekali.
+  // Inisialisasi peta satelit sekali, dibatasi ke area SIER.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, {
       center: [MAP_CENTER.lat, MAP_CENTER.lon],
       zoom: 16,
+      minZoom: 15,
+      maxZoom: 19,
+      maxBounds: L.latLngBounds(
+        [MAP_BOUNDS.minLat - 0.004, MAP_BOUNDS.minLon - 0.004],
+        [MAP_BOUNDS.maxLat + 0.004, MAP_BOUNDS.maxLon + 0.004],
+      ),
+      maxBoundsViscosity: 0.8,
       zoomControl: true,
       attributionControl: true,
       scrollWheelZoom: true,
@@ -69,12 +112,17 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     debugRef.current = L.layerGroup().addTo(map);
+    // Layer group tersendiri untuk tiap lapisan utilitas.
+    UTILITY_LAYERS.forEach(id => {
+      utilityRefs.current[id] = L.layerGroup().addTo(map);
+    });
     mapRef.current = map;
     return () => {
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
       debugRef.current = null;
+      utilityRefs.current = {};
     };
   }, []);
 
@@ -154,6 +202,31 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
         });
     }
   }, [items, time, layers, selectedId, selectItem, edgeStates, routeFrom, routeTo]);
+
+  // Lapisan utilitas: isi tiap layer group sekali, lalu tambah/lepas dari peta
+  // sesuai toggle (benar-benar add/remove layer, bukan sekadar state UI).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    UTILITY_LAYERS.forEach(id => {
+      const group = utilityRefs.current[id];
+      if (!group) return;
+      const shouldShow = on(layers, id);
+      const isOn = map.hasLayer(group);
+      if (shouldShow && !isOn) {
+        group.clearLayers();
+        ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => {
+          L.marker([p.lat, p.lon], { icon: utilityIcon(p) })
+            .bindPopup(utilityPopup(p), { closeButton: true })
+            .bindTooltip(p.label, { direction: 'top' })
+            .addTo(group);
+        });
+        group.addTo(map);
+      } else if (!shouldShow && isOn) {
+        map.removeLayer(group);
+      }
+    });
+  }, [layers]);
 
   // Debug: label tiap titik peta (MAP_NODE_COORDS) + klik untuk baca lat/lon.
   useEffect(() => {
@@ -278,6 +351,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-[2px] bg-[#E67700]" /> Waspada</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-[2px] bg-[#D9480F]" /> Gangguan</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-[2px] bg-[#C92A2A]" /> Padam</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-[2px] bg-[#868E96]" /> Offline</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-[#20C997]" /> Rute</span>
         </div>
       </div>
