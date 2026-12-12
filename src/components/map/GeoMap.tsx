@@ -6,7 +6,8 @@ import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, type UtilityLayer, type UtilityPoint } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { useAppStore } from '../../store/appStore';
 import type { SIERItem } from '../../types';
 import { useState } from 'react';
 import 'leaflet/dist/leaflet.css';
@@ -16,10 +17,11 @@ const UTILITY_LAYERS: UtilityLayer[] = ['Bangunan', 'Air', 'Listrik', 'IPAL K-05
 
 // Ikon titik utilitas: lingkaran berwarna lapisan + ring status. Item bermasalah
 // (Gangguan/Padam/Offline) digambar lebih besar dengan pulse ring (CSS .utility-faulty).
-const utilityIcon = (p: UtilityPoint) => {
+const utilityIcon = (p: UtilityPoint, tasks: UtilityTask[]) => {
   const meta = LAYER_META[p.layer];
-  const color = UTILITY_STATUS_COLOR[p.status];
-  const faulty = p.status === 'Gangguan' || p.status === 'Padam' || p.status === 'Offline';
+  const status = effectiveStatus(p, tasks);
+  const color = UTILITY_STATUS_COLOR[status];
+  const faulty = status === 'Gangguan' || status === 'Padam' || status === 'Offline';
   const size = faulty ? 22 : 16;
   const inner = `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;color:#fff">${meta.short}</span>`;
   const html = faulty
@@ -34,20 +36,28 @@ const utilityIcon = (p: UtilityPoint) => {
   });
 };
 
-// Popup: judul, status, metrik dummy, dan PIC.
-const utilityPopup = (p: UtilityPoint) => {
+// Popup: judul, status efektif (pulih bila tugasnya Selesai), metrik, PIC, tombol tugas.
+const utilityPopup = (p: UtilityPoint, tasks: UtilityTask[]) => {
   const meta = LAYER_META[p.layer];
-  const color = UTILITY_STATUS_COLOR[p.status];
+  const status = effectiveStatus(p, tasks);
+  const color = UTILITY_STATUS_COLOR[status];
+  const taskId = taskIdForPoint(p, tasks);
+  const taskStatus: TaskStatus | undefined = tasks.find(t => t.id === taskId)?.status;
   const rows = p.metrics
     .map(([k, v]) => `<tr><td style="padding:1px 8px 1px 0;color:#64748b">${k}</td><td style="font-weight:600;color:#0f172a">${v}</td></tr>`)
     .join('');
+  const taskBtn = taskId
+    ? `<button type="button" data-task-id="${taskId}" style="margin-top:6px;padding:4px 10px;border:0;border-radius:6px;background:#0B6E78;color:#fff;font:600 11px system-ui,sans-serif;cursor:pointer">Lihat tugas</button>` +
+      `<span style="margin-left:6px;font-size:10px;color:#475569">${taskId} · ${taskStatus}</span>`
+    : '';
   return (
     `<div style="min-width:190px;font:12px/1.4 system-ui,sans-serif">` +
     `<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${meta.color}">${meta.label}</div>` +
     `<div style="font-size:13px;font-weight:700;color:#0f172a;margin:1px 0 3px">${p.label}</div>` +
-    `<div style="margin-bottom:4px"><span style="display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:700;color:#fff;background:${color}">${p.status}</span>` +
+    `<div style="margin-bottom:4px"><span style="display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:700;color:#fff;background:${color}">${status}</span>` +
     `<span style="margin-left:6px;font-size:10px;color:#475569">PIC ${p.pic}</span></div>` +
     `<table style="font-size:11px">${rows}</table>` +
+    taskBtn +
     `</div>`
   );
 };
@@ -94,6 +104,9 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   const layerRef = useRef<L.LayerGroup | null>(null);
   const debugRef = useRef<L.LayerGroup | null>(null);
   const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
+  const utilityMarkerRefs = useRef<Record<string, L.Marker>>({});
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const utilityFocus = useAppStore(s => s.utilityFocus);
   const [clicked, setClicked] = useState<{ lat: number; lon: number } | null>(null);
 
   // Inisialisasi peta satelit sekali, dibatasi ke area SIER.
@@ -210,8 +223,9 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     }
   }, [items, time, layers, selectedId, selectItem, edgeStates, routeFrom, routeTo]);
 
-  // Lapisan utilitas: isi tiap layer group sekali, lalu tambah/lepas dari peta
-  // sesuai toggle (benar-benar add/remove layer, bukan sekadar state UI).
+  // Lapisan utilitas: gambar ulang isi tiap layer group bila toggle atau
+  // status tugas berubah (Selesai -> marker kembali Normal), lalu
+  // tambah/lepas dari peta sesuai toggle.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -220,20 +234,50 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       if (!group) return;
       const shouldShow = on(layers, id);
       const isOn = map.hasLayer(group);
-      if (shouldShow && !isOn) {
-        group.clearLayers();
-        ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => {
-          L.marker([p.lat, p.lon], { icon: utilityIcon(p) })
-            .bindPopup(utilityPopup(p), { closeButton: true })
-            .bindTooltip(p.label, { direction: 'top' })
-            .addTo(group);
-        });
-        group.addTo(map);
-      } else if (!shouldShow && isOn) {
-        map.removeLayer(group);
+      if (!shouldShow) {
+        ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => { delete utilityMarkerRefs.current[p.id]; });
+        if (isOn) map.removeLayer(group);
+        return;
       }
+      group.clearLayers();
+      ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => {
+        const marker = L.marker([p.lat, p.lon], { icon: utilityIcon(p, utilityTasks) })
+          .bindPopup(utilityPopup(p, utilityTasks), { closeButton: true })
+          .bindTooltip(`${p.label} · ${effectiveStatus(p, utilityTasks)}`, { direction: 'top' })
+          .on('popupopen', () => {
+            const el = marker.getPopup()?.getElement();
+            const btn = el?.querySelector<HTMLButtonElement>('[data-task-id]');
+            if (btn && !btn.dataset.bound) {
+              btn.dataset.bound = '1';
+              btn.addEventListener('click', () => useAppStore.getState().showUtilityTask(btn.dataset.taskId || ''));
+            }
+          })
+          .addTo(group);
+        utilityMarkerRefs.current[p.id] = marker;
+      });
+      if (!isOn) group.addTo(map);
     });
-  }, [layers]);
+  }, [layers, utilityTasks]);
+
+  // Fokus dari tombol "Lihat di peta" (tab Tugas): geser peta & buka popup.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !utilityFocus) return;
+    const f = utilityFocus;
+    map.flyTo([f.lat, f.lon], 17, { duration: 0.6 });
+    const marker = utilityMarkerRefs.current[f.id];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (marker) {
+      // Fokus dibersihkan SETELAH popup terbuka agar cleanup effect tidak membatalkan timer.
+      timer = setTimeout(() => {
+        marker.openPopup();
+        useAppStore.getState().setUtilityFocus(null);
+      }, 650);
+    } else {
+      useAppStore.getState().setUtilityFocus(null);
+    }
+    return () => { if (timer) clearTimeout(timer); };
+  }, [utilityFocus]);
 
   // Debug: label tiap titik peta (MAP_NODE_COORDS) + klik untuk baca lat/lon.
   useEffect(() => {
@@ -365,7 +409,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       {/* Info usia data (sama semantik dengan peta skematik) */}
       <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-lg bg-white/92 px-3 py-2 text-right shadow-md">
         <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Peta satelit</p>
-        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {items.filter(x => x.kind === 'inc' && x.flow !== 'Selesai').length} kejadian aktif</p>
+        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {utilityTasks.filter(t => t.status !== 'Selesai').length} tugas aktif</p>
         {routeSrc === 'perkiraan' && (
           <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">Rute perkiraan — jalan tidak tersambung</p>
         )}

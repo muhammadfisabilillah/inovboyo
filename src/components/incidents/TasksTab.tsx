@@ -1,18 +1,48 @@
-import { useMemo } from 'react';
-import { ClipboardCheck, Clock3, FileCheck2, ShieldCheck, Wrench } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, ClipboardCheck, Clock3, FileCheck2, RotateCcw, ShieldCheck, Wrench } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { Badge, Button } from '../ui';
 import { formatTimeDisplay, getFlowBadgeClass, getSeverityColor } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
+import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, type TaskStatus, type UtilityTask } from '../../data/utilities';
 import { ActionButtons } from './ActionButtons';
 
+const NEXT_TASK_LABEL: Record<TaskStatus, string> = {
+  Baru: 'Tugaskan',
+  Ditugaskan: 'Kerjakan',
+  Dikerjakan: 'Selesaikan',
+  Selesai: 'Selesai',
+};
+
 export function TasksTab() {
-  const { items, user, time, activeTab, openReview } = useAppStore();
+  const { items, user, time, activeTab, openReview, utilityTasks, advanceUtilityTask, resetUtilityTasks, setUtilityFocus, setActiveTab, focusedTaskId } = useAppStore();
+  const [picFilter, setPicFilter] = useState<'Semua' | 'Teknik' | 'Keamanan'>(
+    user?.role === 'Teknik' || user?.role === 'Keamanan' ? user.role : 'Semua',
+  );
   const isPic = user && ['Teknik', 'Keamanan', 'Lingkungan', 'Bisnis'].includes(user.role);
-  const wos = useMemo(() => items.filter(item => item.wo && (!isPic || item.pic === user?.role)), [items, isPic, user]);
-  const queue = useMemo(() => items.filter(item => item.flow === 'Menunggu verifikasi' && (!isPic || item.pic === user?.role)), [items, isPic, user]);
-  const done = useMemo(() => items.filter(item => item.flow === 'Selesai' && item.photo && (!isPic || item.pic === user?.role)), [items, isPic, user]);
+  const wos = useMemo(() => items.filter(item => item.wo && (!isPic || item.pic === user?.role) && (picFilter === 'Semua' || item.pic === picFilter)), [items, isPic, user?.role, picFilter]);
+  const queue = useMemo(() => items.filter(item => item.flow === 'Menunggu verifikasi' && (!isPic || item.pic === user?.role) && (picFilter === 'Semua' || item.pic === picFilter)), [items, isPic, user?.role, picFilter]);
+  const done = useMemo(() => items.filter(item => item.flow === 'Selesai' && item.photo && (!isPic || item.pic === user?.role) && (picFilter === 'Semua' || item.pic === picFilter)), [items, isPic, user?.role, picFilter]);
   const activeCount = wos.filter(item => item.flow !== 'Selesai' && item.flow !== 'Menunggu verifikasi').length;
+
+  // Tugas utilitas (Fase 4): satu alur Baru -> Ditugaskan -> Dikerjakan -> Selesai.
+  const utilityFiltered = useMemo(
+    () => utilityTasks.filter(t => picFilter === 'Semua' || t.pic === picFilter),
+    [utilityTasks, picFilter],
+  );
+  const taskCounts = useMemo(() => Object.fromEntries(
+    TASK_STATUS_ORDER.map(s => [s, utilityFiltered.filter(t => t.status === s).length]),
+  ) as Record<TaskStatus, number>, [utilityFiltered]);
+
+  useEffect(() => {
+    if (!focusedTaskId) return;
+    document.getElementById(`util-task-${focusedTaskId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusedTaskId, picFilter]);
+
+  const lihatDiPeta = (t: UtilityTask) => {
+    setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() });
+    setActiveTab('t-peta');
+  };
 
   if (activeTab !== 't-tugas') return null;
 
@@ -50,7 +80,30 @@ export function TasksTab() {
               <p className="text-[11px] text-slate-500">Tugas dan status tindak lanjut</p>
             </div>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{wos.length} tugas</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{wos.length + utilityFiltered.length} tugas</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <span className="text-[11px] font-semibold text-slate-500">PIC:</span>
+          {(['Semua', 'Teknik', 'Keamanan'] as const).map(pic => (
+            <button
+              key={pic}
+              type="button"
+              aria-pressed={picFilter === pic}
+              onClick={() => setPicFilter(pic)}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${picFilter === pic ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+            >
+              {pic}
+            </button>
+          ))}
+          <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
+          {TASK_STATUS_ORDER.map(s => (
+            <span key={s} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: `${TASK_STATUS_COLOR[s]}1A`, color: TASK_STATUS_COLOR[s] }}>
+              {s} · {taskCounts[s]}
+            </span>
+          ))}
+          <Button size="sm" variant="ghost" className="ml-auto" onClick={resetUtilityTasks}>
+            <RotateCcw className="mr-1.5 inline h-3.5 w-3.5" />Reset demo
+          </Button>
         </div>
         <div className="overflow-x-auto">
           <table>
@@ -62,15 +115,16 @@ export function TasksTab() {
                 <th>Keparahan</th>
                 <th>Unit</th>
                 <th>Status</th>
-                <th>Ditugaskan</th>
+                <th>Waktu</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {wos.length === 0 ? (
+              {wos.length === 0 && utilityFiltered.length === 0 ? (
                 <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">Belum ada tugas. Tugas dibuat otomatis setelah operator memverifikasi kendala.</td></tr>
               ) : (
-                wos.map(item => (
+                <>
+                {wos.map(item => (
                   <tr key={item.id}>
                     <td><strong>{item.wo}</strong></td>
                     <td>{item.lokCode || item.lok}</td>
@@ -85,7 +139,37 @@ export function TasksTab() {
                     <td className="whitespace-nowrap">{formatTimeDisplay(item.assignedAt || 0)}</td>
                     <td><ActionButtons item={item} /></td>
                   </tr>
-                ))
+                ))}
+                {utilityFiltered.map(task => (
+                  <tr key={task.id} id={`util-task-${task.id}`} className={focusedTaskId === task.id ? 'bg-amber-50 shadow-[inset_0_0_0_1px_#F59F00]' : undefined}>
+                    <td><strong>{task.id}</strong><br /><span className="text-xs text-slate-500">{task.type}</span></td>
+                    <td>{task.sourceLabel}</td>
+                    <td>{task.description}</td>
+                    <td>
+                      <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${getSeverityColor(task.severity as never)}20`, color: getSeverityColor(task.severity as never) }}>
+                        {task.severity}
+                      </span>
+                    </td>
+                    <td>{task.pic}</td>
+                    <td>
+                      <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: TASK_STATUS_COLOR[task.status] }}>{task.status}</span>
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums">{formatTimeDisplay(task.createdAt)}</td>
+                    <td>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {task.status !== 'Selesai' ? (
+                          <Button size="sm" variant="primary" onClick={() => advanceUtilityTask(task.id)}>{NEXT_TASK_LABEL[task.status]}</Button>
+                        ) : (
+                          <span className="text-xs font-semibold text-emerald-700">✓ Selesai</span>
+                        )}
+                        <Button size="sm" variant="ghost" onClick={() => lihatDiPeta(task)}>
+                          <ArrowUpRight className="mr-1 inline h-3.5 w-3.5" />Peta
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                </>
               )}
             </tbody>
           </table>

@@ -10,7 +10,7 @@ import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
 import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
-import { LAYER_META, UTILITY_STATUS_COLOR } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR } from '../../data/utilities';
 import { cn, getFlowBadgeClass } from '../../utils/helpers';
 import type { SIERItem } from '../../types';
 
@@ -25,6 +25,16 @@ export function MapTab() {
   const [showRoute, setShowRoute] = useState(false);
   // Peta riil (satelit Leaflet) vs skema SVG — POC, kode lama tidak diubah.
   const [geoMode, setGeoMode] = useState(false);
+  // Fokus dari tab Tugas ("Lihat di peta"): paksa peta riil + nyalakan lapisan titiknya.
+  // Adjustment saat render (bukan effect) agar lolos lint & bekerja saat MapTab baru mount.
+  const utilityFocus = useAppStore(s => s.utilityFocus);
+  const [seenFocusNonce, setSeenFocusNonce] = useState(0);
+  if (utilityFocus && utilityFocus.nonce !== seenFocusNonce) {
+    setSeenFocusNonce(utilityFocus.nonce);
+    setGeoMode(true);
+    const pt = ALL_MAP_POINTS.find(p => p.id === utilityFocus.id);
+    if (pt) setLayers(prev => ({ ...prev, [pt.layer]: true }));
+  }
   // Debug peta riil: label tiap titik + baca koordinat klik.
   const [debugMode, setDebugMode] = useState(false);
   // Saat sebuah kejadian dipilih, panel detail khusus kejadian tampil di atas status aset.

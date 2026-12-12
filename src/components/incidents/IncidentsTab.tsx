@@ -5,7 +5,7 @@ import { Badge, Button, Select } from '../ui';
 import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
 import { JENIS_FILTER, FLOW_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
-import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus } from '../../data/utilities';
+import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus, type UtilityTask } from '../../data/utilities';
 import type { SIERItem } from '../../types';
 import { ActionButtons } from './ActionButtons';
 
@@ -28,50 +28,61 @@ interface UtilRow {
 const sevFromStatus = (s: UtilityStatus): string | null =>
   s === 'Normal' ? null : s === 'Waspada' ? 'LOW' : 'HIGH';
 
-const UTILITY_ROWS: UtilRow[] = [
-  ...INDUSTRY_UTILITIES.flatMap(c => [
-    {
-      rowKind: 'util' as const,
-      id: `${c.industry.id}-AIR`,
-      lokTitle: c.industry.label,
-      lokSub: 'Industri',
-      jenis: 'Air',
-      status: c.water.status,
-      kendala: `${c.water.label} · ${keyMetric(c.water)} · ${c.waterDistM} m`,
-      sevLabel: sevFromStatus(c.water.status),
-      pic: 'Teknik',
-    },
-    {
-      rowKind: 'util' as const,
-      id: `${c.industry.id}-LST`,
-      lokTitle: c.industry.label,
-      lokSub: 'Industri',
-      jenis: 'Listrik',
-      status: c.power.status,
-      kendala: `${c.power.label} · ${keyMetric(c.power)} · ${c.powerDistM} m`,
-      sevLabel: sevFromStatus(c.power.status),
-      pic: 'Teknik',
-    },
-  ]),
-  ...IPAL_POINTS.map(p => ({
-    rowKind: 'util' as const,
-    id: p.id,
-    lokTitle: p.label,
-    lokSub: 'IPAL K-05',
-    jenis: 'IPAL',
-    status: p.status,
-    kendala: p.sampel
+// Baris utilitas dengan status efektif Fase 4: tugas Selesai -> Normal (pulih).
+function buildUtilityRows(tasks: UtilityTask[]): UtilRow[] {
+  const pointDone = (pid: string) =>
+    tasks.some(t => t.sourceKind === 'point' && t.sourceId === pid && t.status === 'Selesai');
+  const industryDone = (iid: string, jenis: string) =>
+    tasks.some(t => t.sourceKind === 'industry' && t.industryId === iid && t.type === jenis && t.status === 'Selesai');
+
+  const industryRows = INDUSTRY_UTILITIES.flatMap(c => {
+    const mk = (jenis: 'Air' | 'Listrik', pt: (typeof c)['water'], distM: number): UtilRow => {
+      const recovered = industryDone(c.industry.id, jenis) || pointDone(pt.id);
+      const status = recovered ? 'Normal' : pt.status;
+      const base = `${pt.label} · ${keyMetric(pt)} · ${distM} m`;
+      return {
+        rowKind: 'util',
+        id: `${c.industry.id}-${jenis === 'Air' ? 'AIR' : 'LST'}`,
+        lokTitle: c.industry.label,
+        lokSub: 'Industri',
+        jenis,
+        status,
+        kendala: recovered && pt.status !== 'Normal' ? `${base} · pulih` : base,
+        sevLabel: sevFromStatus(status),
+        pic: 'Teknik',
+      };
+    };
+    return [mk('Air', c.water, c.waterDistM), mk('Listrik', c.power, c.powerDistM)];
+  });
+
+  const ipalRows = IPAL_POINTS.map(p => {
+    const recovered = pointDone(p.id);
+    const status = recovered ? 'Normal' : p.status;
+    const base = p.sampel
       ? `BOD ${p.sampel.bod} mg/L · COD ${p.sampel.cod} mg/L — ambang ${p.sampel.bodLimit}/${p.sampel.codLimit} mg/L`
-      : keyMetric(p),
-    sevLabel: sevFromStatus(p.status),
-    pic: p.pic,
-  })),
-];
+      : keyMetric(p);
+    return {
+      rowKind: 'util' as const,
+      id: p.id,
+      lokTitle: p.label,
+      lokSub: 'IPAL K-05',
+      jenis: 'IPAL',
+      status,
+      kendala: recovered && p.status !== 'Normal' ? `${base} · pulih` : base,
+      sevLabel: sevFromStatus(status),
+      pic: p.pic,
+    };
+  });
+
+  return [...industryRows, ...ipalRows];
+}
 
 type IssueRow = { rowKind: 'item'; item: SIERItem } | UtilRow;
 
 export function IncidentsTab() {
   const { items, time, activeTab, selectItem, setActiveTab } = useAppStore();
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const utilRowsAll = useMemo(() => buildUtilityRows(utilityTasks), [utilityTasks]);
   const [filters, setFilters] = useState({ jenis: '', status: '', pic: '', usang: false });
 
   const filteredRows = useMemo<IssueRow[]>(() => {
@@ -84,14 +95,14 @@ export function IncidentsTab() {
         return true;
       })
       .map(item => ({ rowKind: 'item' as const, item }));
-    const utilRows: IssueRow[] = UTILITY_ROWS.filter(r => {
+    const utilRows: IssueRow[] = utilRowsAll.filter(r => {
       if (filters.jenis && r.jenis !== filters.jenis) return false;
       if (filters.pic && r.pic !== filters.pic) return false;
       if (filters.status || filters.usang) return false; // baris utilitas tak punya alur/umur sensor
       return true;
     });
     return [...itemRows, ...utilRows];
-  }, [items, time, filters]);
+  }, [items, time, filters, utilRowsAll]);
 
   const showIpalPanel = (!filters.pic || filters.pic === 'Keamanan') && (!filters.jenis || filters.jenis === 'IPAL');
 
@@ -288,6 +299,8 @@ export function IncidentsTab() {
 
 // Panel kualitas IPAL (Fase 3): BOD/COD per titik vs ambang, PIC Keamanan.
 function IpalPanel() {
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const done = (pid: string) => utilityTasks.some(t => t.sourceKind === 'point' && t.sourceId === pid && t.status === 'Selesai');
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
       <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
@@ -297,7 +310,7 @@ function IpalPanel() {
       <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:px-5">
         {IPAL_POINTS.map(p => {
           if (!p.sampel) return null;
-          const over = isOverLimit(p);
+          const over = isOverLimit(p) && !done(p.id);
           return (
             <article key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
               <div className="flex items-start justify-between gap-2">
@@ -309,7 +322,7 @@ function IpalPanel() {
                   className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                   style={{ background: over ? UTILITY_STATUS_COLOR.Gangguan : UTILITY_STATUS_COLOR.Normal }}
                 >
-                  {over ? 'Melebihi ambang' : 'Normal'}
+                  {over ? 'Melebihi ambang' : done(p.id) ? 'Pulih' : 'Normal'}
                 </span>
               </div>
               <IpalBar label="BOD" value={p.sampel.bod} limit={p.sampel.bodLimit} />

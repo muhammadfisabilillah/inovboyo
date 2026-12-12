@@ -256,3 +256,122 @@ export const keyMetric = (pt: UtilityPoint): string =>
 // IPAL melebihi ambang bila BOD atau COD melewati batasnya.
 export const isOverLimit = (pt: UtilityPoint): boolean =>
   !!pt.sampel && (pt.sampel.bod > pt.sampel.bodLimit || pt.sampel.cod > pt.sampel.codLimit);
+
+// === Fase 4: satu alur fault -> task untuk semua jenis aset ===
+// Titik/industri bermasalah otomatis menjadi task; PIC mengikuti titiknya
+// (Teknik = Air/Listrik/PJU, Keamanan = IPAL/CCTV — sudah di field `pic`).
+export type TaskStatus = 'Baru' | 'Ditugaskan' | 'Dikerjakan' | 'Selesai';
+
+export interface UtilityTask {
+  id: string;
+  sourceKind: 'point' | 'industry';
+  sourceId: string;      // id titik utilitas (point) atau id industri (industry)
+  industryId?: string;   // hanya untuk task industri
+  mapId: string;         // marker peta tujuan tombol "Lihat di peta"
+  type: string;          // Air | Listrik | IPAL | PJU | CCTV
+  sourceLabel: string;
+  description: string;
+  severity: string;      // LOW | HIGH
+  pic: UtilityPic;
+  faultStatus: UtilityStatus;
+  status: TaskStatus;
+  createdAt: number;     // menit simulasi (negatif = sebelum jam 07:00)
+  lat: number;
+  lon: number;
+}
+
+export const TASK_STATUS_ORDER: TaskStatus[] = ['Baru', 'Ditugaskan', 'Dikerjakan', 'Selesai'];
+
+export const TASK_STATUS_COLOR: Record<TaskStatus, string> = {
+  Baru: '#C92A2A',
+  Ditugaskan: '#E67700',
+  Dikerjakan: '#1971C2',
+  Selesai: '#2F9E44',
+};
+
+const TASK_CREATED_AT: Record<string, number> = {
+  'AIR-02': -45, 'IPAL-02': -30, 'PJU-02': -60, 'CCTV-03': -75,
+};
+
+const taskSeverity = (s: UtilityStatus): string => (s === 'Waspada' ? 'LOW' : 'HIGH');
+
+const isFaultyPoint = (p: UtilityPoint): boolean =>
+  p.status === 'Gangguan' || p.status === 'Padam' || p.status === 'Offline' ||
+  (!!p.sampel && isOverLimit(p));
+
+// Turunkan task awal dari data dummy: 4 titik bermasalah + gangguan per industri.
+export function deriveUtilityTasks(): UtilityTask[] {
+  const tasks: UtilityTask[] = [];
+
+  for (const p of UTILITY_POINTS) {
+    if (!isFaultyPoint(p)) continue;
+    const overIp = !!p.sampel && isOverLimit(p);
+    tasks.push({
+      id: `TSK-${p.id}`,
+      sourceKind: 'point',
+      sourceId: p.id,
+      mapId: p.id,
+      type: LAYER_META[p.layer].label,
+      sourceLabel: p.label,
+      description: overIp && p.sampel
+        ? `${p.label} — BOD ${p.sampel.bod} mg/L · COD ${p.sampel.cod} mg/L (ambang ${p.sampel.bodLimit}/${p.sampel.codLimit})`
+        : `${p.label} — ${keyMetric(p)}`,
+      severity: taskSeverity(p.status),
+      pic: p.pic,
+      faultStatus: p.status,
+      status: 'Baru',
+      createdAt: TASK_CREATED_AT[p.id] ?? -30,
+      lat: p.lat,
+      lon: p.lon,
+    });
+  }
+
+  for (const c of INDUSTRY_UTILITIES) {
+    const sides = [
+      { jenis: 'Air', pt: c.water, distM: c.waterDistM },
+      { jenis: 'Listrik', pt: c.power, distM: c.powerDistM },
+    ];
+    for (const s of sides) {
+      if (s.pt.status === 'Normal') continue;
+      tasks.push({
+        id: `TSK-${c.industry.id}-${s.jenis === 'Air' ? 'AIR' : 'LST'}`,
+        sourceKind: 'industry',
+        sourceId: c.industry.id,
+        industryId: c.industry.id,
+        mapId: c.industry.id,
+        type: s.jenis,
+        sourceLabel: c.industry.label,
+        description: `${c.industry.label} — via ${s.pt.label}: ${keyMetric(s.pt)} (${s.distM} m)`,
+        severity: taskSeverity(s.pt.status),
+        pic: s.pt.pic,
+        faultStatus: s.pt.status,
+        status: 'Baru',
+        createdAt: (TASK_CREATED_AT[s.pt.id] ?? -30) + 5,
+        lat: c.industry.lat,
+        lon: c.industry.lon,
+      });
+    }
+  }
+
+  return tasks;
+}
+
+// Status efektif sebuah titik setelah task ditangani: Selesai -> Normal (pulih).
+export function effectiveStatus(p: UtilityPoint, tasks: UtilityTask[]): UtilityStatus {
+  if (p.layer === 'Bangunan') {
+    const open = tasks.find(t => t.sourceKind === 'industry' && t.industryId === p.id && t.status !== 'Selesai');
+    return open ? open.faultStatus : 'Normal';
+  }
+  const t = tasks.find(t => t.sourceKind === 'point' && t.sourceId === p.id);
+  if (t) return t.status === 'Selesai' ? 'Normal' : t.faultStatus;
+  return p.status;
+}
+
+// Task terkait sebuah titik (untuk tombol "Lihat tugas" di popup peta).
+export function taskIdForPoint(p: UtilityPoint, tasks: UtilityTask[]): string | undefined {
+  if (p.layer === 'Bangunan') {
+    const mine = tasks.filter(t => t.sourceKind === 'industry' && t.industryId === p.id);
+    return (mine.find(t => t.status !== 'Selesai') ?? mine[0])?.id;
+  }
+  return tasks.find(t => t.sourceKind === 'point' && t.sourceId === p.id)?.id;
+}

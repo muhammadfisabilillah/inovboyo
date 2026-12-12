@@ -4,6 +4,7 @@ import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem,
 import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
 import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
 import { TENANT_SEED, type Tenant } from '../data/tenants';
+import { deriveUtilityTasks, TASK_STATUS_ORDER, type TaskStatus, type UtilityTask } from '../data/utilities';
 
 interface AppState {
   // Auth
@@ -99,6 +100,15 @@ interface AppState {
   updateTenant: (id: string, updates: Partial<Tenant>) => void;
   deleteTenant: (id: string) => void;
   resetTenants: () => void;
+
+  // Tugas utilitas (Fase 4 — satu alur fault->task; tersimpan di browser)
+  utilityTasks: UtilityTask[];
+  advanceUtilityTask: (id: string) => void;
+  resetUtilityTasks: () => void;
+  utilityFocus: { id: string; lat: number; lon: number; nonce: number } | null;
+  setUtilityFocus: (f: { id: string; lat: number; lon: number; nonce: number } | null) => void;
+  focusedTaskId: string | null;
+  showUtilityTask: (id: string) => void;
 }
 
 const INITIAL_TIME = 0;
@@ -463,6 +473,34 @@ export const useAppStore = create<AppState>()(
         set({ tenants: TENANT_SEED.map(t => ({ ...t })) });
         get().notify('Daftar tenan dikembalikan ke data awal.', 'info');
       },
+
+      // Tugas utilitas — diturunkan dari titik bermasalah (utilities.ts), lalu
+      // statusnya digeser satu langkah per klik tombol; Selesai = aset pulih.
+      utilityTasks: deriveUtilityTasks(),
+      advanceUtilityTask: (id) => {
+        const task = get().utilityTasks.find(t => t.id === id);
+        if (!task) return;
+        const idx = TASK_STATUS_ORDER.indexOf(task.status);
+        const next: TaskStatus | undefined = TASK_STATUS_ORDER[idx + 1];
+        if (!next) return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(t => t.id === id ? { ...t, status: next } : t),
+        }));
+        get().notify(
+          next === 'Selesai'
+            ? `✔ ${task.id} selesai — ${task.sourceLabel} pulih.`
+            : `${task.id} → ${next} (PIC ${task.pic}).`,
+          next === 'Selesai' ? 'success' : 'info',
+        );
+      },
+      resetUtilityTasks: () => {
+        set({ utilityTasks: deriveUtilityTasks(), focusedTaskId: null });
+        get().notify('Demo tugas utilitas dikembalikan ke kondisi awal (semua Baru).', 'warning');
+      },
+      utilityFocus: null,
+      setUtilityFocus: (f) => set({ utilityFocus: f }),
+      focusedTaskId: null,
+      showUtilityTask: (id) => set({ focusedTaskId: id, activeTab: 't-tugas' }),
     }),
     {
       name: 'dashcam-sier-store',
@@ -476,6 +514,7 @@ export const useAppStore = create<AppState>()(
         cameraIRMode: state.cameraIRMode,
         globalIRMode: state.globalIRMode,
         tenants: state.tenants,
+        utilityTasks: state.utilityTasks,
       }),
     }
   )
