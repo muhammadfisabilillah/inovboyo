@@ -592,13 +592,17 @@ export const useAppStore = create<AppState>()(
     {
       name: 'dashcam-sier-store',
       // v1: status task lama 'Dikerjakan' -> 'Dalam penanganan' (alur disamakan).
-      version: 1,
+      // v2: rename label AIR-02 (berbasis kavling lama -> 'utama') di teks task tersimpan.
+      //     di teks task tersimpan agar nama lama tidak tampil lagi.
+      version: 2,
       migrate: (persistedState: unknown) => {
         const state = persistedState as { utilityTasks?: UtilityTask[] };
         if (Array.isArray(state?.utilityTasks)) {
           state.utilityTasks = state.utilityTasks.map(t => ({
             ...t,
             status: (t.status as string) === 'Dikerjakan' ? 'Dalam penanganan' as TaskStatus : t.status,
+            description: t.description?.replaceAll('Pompa distribusi K-10', 'Pompa distribusi utama'),
+            sourceLabel: t.sourceLabel?.replaceAll('Pompa distribusi K-10', 'Pompa distribusi utama'),
           }));
         }
         return state;

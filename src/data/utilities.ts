@@ -97,7 +97,7 @@ export const WATER_POINTS: UtilityPoint[] = [
     metrics: [['Tekanan', '2.4 bar'], ['Debit', '38 L/s'], ['Sumber', 'PDAM + reservoar'], ['PIC', 'Teknik']],
   },
   {
-    id: 'AIR-02', layer: 'Air', label: 'Pompa distribusi K-10', status: 'Gangguan', pic: 'Teknik',
+    id: 'AIR-02', layer: 'Air', label: 'Pompa distribusi utama', status: 'Gangguan', pic: 'Teknik',
     ...off('T10', -20, -16),
     metrics: [['Tekanan', '0.9 bar (rendah)'], ['Debit', '11 L/s'], ['Catatan', 'Tekanan turun — cek pompa'], ['PIC', 'Teknik']],
   },
