@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, ClipboardCheck, Clock3, FileCheck2, RotateCcw, ShieldCheck, Wrench } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { Badge, Button } from '../ui';
-import { formatTimeDisplay, getFlowBadgeClass, getSeverityColor } from '../../utils/helpers';
+import { formatTimeDisplay, getFlowBadgeClass } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
-import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, type TaskStatus, type UtilityTask } from '../../data/utilities';
+import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, giliranHint, plainProblem, type TaskStatus, type UtilityTask } from '../../data/utilities';
 import { ActionButtons, TaskActionButtons } from './ActionButtons';
 
 const displayStatus = (s: TaskStatus): string => (s === 'Baru' ? 'Terdeteksi' : s);
@@ -43,15 +43,15 @@ export function TasksTab() {
 
   return (
     <div className="mx-auto max-w-[1480px] space-y-5 pb-8">
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-6 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-14 -top-20 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/20 bg-teal-100/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-100">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-teal-100">
               <ClipboardCheck className="h-3.5 w-3.5" /> Pelaksanaan lapangan
-            </div>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Tugas PIC</h1>
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Tugas PIC</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
               {isPic
                 ? `Masuk sebagai ${user?.name}: tugas unit ${user?.role}. Mulai penanganan saat tiba, lalu kirim foto bukti untuk diverifikasi Command Center.`
@@ -125,7 +125,7 @@ export function TasksTab() {
                     <td>{item.lokCode || item.lok}</td>
                     <td>{item.masalah}</td>
                     <td>
-                      <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${getSeverityColor(getSeverity(item, time))}20`, color: getSeverityColor(getSeverity(item, time)) }}>
+                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getSeverity(item, time) === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
                         {getSeverity(item, time)}
                       </span>
                     </td>
@@ -139,9 +139,9 @@ export function TasksTab() {
                   <tr key={task.id} id={`util-task-${task.id}`} className={focusedTaskId === task.id ? 'bg-amber-50 shadow-[inset_0_0_0_1px_#F59F00]' : undefined}>
                     <td><strong>{task.id}</strong><br /><span className="text-xs text-slate-500">{task.type}</span></td>
                     <td>{task.sourceLabel}</td>
-                    <td>{task.description}</td>
+                    <td><span title={task.description}>{plainProblem(task)}</span><br /><span className="text-[11px] text-slate-400">{giliranHint(task)}</span></td>
                     <td>
-                      <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${getSeverityColor(task.severity as never)}20`, color: getSeverityColor(task.severity as never) }}>
+                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${task.severity === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
                         {task.severity}
                       </span>
                     </td>
