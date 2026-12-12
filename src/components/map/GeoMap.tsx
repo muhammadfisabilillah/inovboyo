@@ -62,6 +62,21 @@ const faultLabel = (p: UtilityPoint, tasks: UtilityTask[]): string | null => {
   return `${p.id} · ${status}`;
 };
 
+// Arah label permanen: menjauhi marker terdekat agar label tidak menimpa
+// titik lain di zoom demo (16–17).
+const faultLabelPlacement = (p: UtilityPoint): { direction: 'left' | 'right' | 'top' | 'bottom'; offset: [number, number] } => {
+  let best = Infinity, bx = 0, by = 0;
+  for (const o of ALL_MAP_POINTS) {
+    if (o.id === p.id) continue;
+    const dx = (o.lon - p.lon) * 111320 * Math.cos((p.lat * Math.PI) / 180);
+    const dy = (o.lat - p.lat) * 110574;
+    const d = Math.hypot(dx, dy);
+    if (d < best) { best = d; bx = dx; by = dy; }
+  }
+  if (Math.abs(bx) >= Math.abs(by)) return bx > 0 ? { direction: 'left', offset: [-12, 0] } : { direction: 'right', offset: [12, 0] };
+  return by > 0 ? { direction: 'bottom', offset: [0, 12] } : { direction: 'top', offset: [0, -12] };
+};
+
 // Popup: judul, status efektif (pulih bila tugasnya Selesai), metrik, PIC, tombol tugas.
 const utilityPopup = (p: UtilityPoint, tasks: UtilityTask[]) => {
   const meta = LAYER_META[p.layer];
@@ -300,7 +315,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
           .bindPopup(utilityPopup(p, utilityTasks), { closeButton: true });
         const fl = faultLabel(p, utilityTasks);
         if (fl) {
-          marker.bindTooltip(fl, { permanent: true, direction: 'right', offset: [12, 0], className: 'utility-fault-label', interactive: false });
+          marker.bindTooltip(fl, { permanent: true, ...faultLabelPlacement(p), className: 'utility-fault-label', interactive: false });
         } else {
           marker.bindTooltip(`${p.label} · ${effectiveStatus(p, utilityTasks)}`, { direction: 'top' });
         }
