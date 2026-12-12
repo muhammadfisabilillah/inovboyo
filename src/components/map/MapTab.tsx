@@ -127,7 +127,7 @@ function MapStage({ children, focusItem, geoMode }: { children: React.ReactNode;
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Peta kawasan SIER
         </span>
         <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
-          {focusItem?.kind === 'inc' ? `${SCENARIOS[focusItem.type]?.judul ?? 'Kejadian'} dipilih` : geoMode ? 'Citra satelit · Esri World Imagery' : 'Skema, tidak berskala'}
+          {focusItem?.kind === 'inc' ? `${SCENARIOS[focusItem.type]?.judul ?? 'Kejadian'} dipilih` : geoMode ? 'Citra satelit · Esri World Imagery' : 'Skema arsip prototipe · tidak berskala'}
         </span>
       </div>
       <div className={geoMode ? 'bg-[#0D2630]' : 'map-wrap bg-[#DFE9E4]'}>{children}</div>
