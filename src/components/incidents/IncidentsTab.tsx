@@ -3,21 +3,97 @@ import { ArrowUpRight, Filter, ListFilter, RefreshCw, ShieldAlert } from 'lucide
 import { useAppStore } from '../../store/appStore';
 import { Badge, Button, Select } from '../ui';
 import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
-import { JENIS_FILTER, FLOW_OPTIONS, PIC_OPTIONS } from '../../constants';
+import { JENIS_FILTER, FLOW_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
+import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus } from '../../data/utilities';
+import type { SIERItem } from '../../types';
 import { ActionButtons } from './ActionButtons';
+
+// Jenis tampil untuk filter: aset pompa SIER09 kini dibaca sebagai Air.
+const itemJenis = (item: SIERItem) => (item.kategori === 'Pompa' ? 'Air' : item.kategori);
+
+// Baris utilitas dummy (Fase 3) — digabung ke tabel yang sama, bukan daftar baru.
+interface UtilRow {
+  rowKind: 'util';
+  id: string;
+  lokTitle: string;
+  lokSub: string;
+  jenis: string;
+  status: UtilityStatus;
+  kendala: string;
+  sevLabel: string | null;
+  pic: string;
+}
+
+const sevFromStatus = (s: UtilityStatus): string | null =>
+  s === 'Normal' ? null : s === 'Waspada' ? 'LOW' : 'HIGH';
+
+const UTILITY_ROWS: UtilRow[] = [
+  ...INDUSTRY_UTILITIES.flatMap(c => [
+    {
+      rowKind: 'util' as const,
+      id: `${c.industry.id}-AIR`,
+      lokTitle: c.industry.label,
+      lokSub: 'Industri',
+      jenis: 'Air',
+      status: c.water.status,
+      kendala: `${c.water.label} · ${keyMetric(c.water)} · ${c.waterDistM} m`,
+      sevLabel: sevFromStatus(c.water.status),
+      pic: 'Teknik',
+    },
+    {
+      rowKind: 'util' as const,
+      id: `${c.industry.id}-LST`,
+      lokTitle: c.industry.label,
+      lokSub: 'Industri',
+      jenis: 'Listrik',
+      status: c.power.status,
+      kendala: `${c.power.label} · ${keyMetric(c.power)} · ${c.powerDistM} m`,
+      sevLabel: sevFromStatus(c.power.status),
+      pic: 'Teknik',
+    },
+  ]),
+  ...IPAL_POINTS.map(p => ({
+    rowKind: 'util' as const,
+    id: p.id,
+    lokTitle: p.label,
+    lokSub: 'IPAL K-05',
+    jenis: 'IPAL',
+    status: p.status,
+    kendala: p.sampel
+      ? `BOD ${p.sampel.bod} mg/L · COD ${p.sampel.cod} mg/L — ambang ${p.sampel.bodLimit}/${p.sampel.codLimit} mg/L`
+      : keyMetric(p),
+    sevLabel: sevFromStatus(p.status),
+    pic: p.pic,
+  })),
+];
+
+type IssueRow = { rowKind: 'item'; item: SIERItem } | UtilRow;
 
 export function IncidentsTab() {
   const { items, time, activeTab, selectItem, setActiveTab } = useAppStore();
   const [filters, setFilters] = useState({ jenis: '', status: '', pic: '', usang: false });
 
-  const filteredItems = useMemo(() => items.filter(item => {
-    if (filters.jenis && item.kategori !== filters.jenis) return false;
-    if (filters.status && item.flow !== filters.status) return false;
-    if (filters.pic && item.pic !== filters.pic) return false;
-    if (filters.usang && ageOf(item, time) <= 15) return false;
-    return true;
-  }), [items, time, filters]);
+  const filteredRows = useMemo<IssueRow[]>(() => {
+    const itemRows: IssueRow[] = items
+      .filter(item => {
+        if (filters.jenis && itemJenis(item) !== filters.jenis) return false;
+        if (filters.status && item.flow !== filters.status) return false;
+        if (filters.pic && item.pic !== filters.pic) return false;
+        if (filters.usang && ageOf(item, time) <= 15) return false;
+        return true;
+      })
+      .map(item => ({ rowKind: 'item' as const, item }));
+    const utilRows: IssueRow[] = UTILITY_ROWS.filter(r => {
+      if (filters.jenis && r.jenis !== filters.jenis) return false;
+      if (filters.pic && r.pic !== filters.pic) return false;
+      if (filters.status || filters.usang) return false; // baris utilitas tak punya alur/umur sensor
+      return true;
+    });
+    return [...itemRows, ...utilRows];
+  }, [items, time, filters]);
+
+  const showIpalPanel = (!filters.pic || filters.pic === 'Keamanan') && (!filters.jenis || filters.jenis === 'IPAL');
 
   const activeCount = items.filter(item => item.flow !== 'Selesai').length;
   const staleCount = items.filter(item => ageOf(item, time) > 15).length;
@@ -37,7 +113,7 @@ export function IncidentsTab() {
               <ShieldAlert className="h-3.5 w-3.5" /> Daftar kendala
             </div>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Kendala &amp; status utilitas</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Kejadian simulasi dan kondisi aset dalam satu daftar. Pantau status alur, PIC, serta kesegaran data setiap baris.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Kejadian simulasi, kondisi aset, air &amp; listrik per industri, dan kualitas IPAL (BOD/COD) dalam satu daftar. Pantau status alur, PIC, serta kesegaran data setiap baris.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <Summary value={items.length} label="Total" />
@@ -47,6 +123,8 @@ export function IncidentsTab() {
         </div>
       </section>
 
+      {showIpalPanel && <IpalPanel />}
+
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
         <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-center gap-2">
@@ -54,7 +132,7 @@ export function IncidentsTab() {
             <h2 className="text-sm font-semibold text-slate-900">Filter daftar</h2>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{filteredItems.length} baris tampil</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{filteredRows.length} baris tampil</span>
             <Button size="sm" variant="ghost" disabled={!filterActive} onClick={resetFilters}><RefreshCw className="mr-1.5 inline h-3.5 w-3.5" />Reset</Button>
           </div>
         </div>
@@ -74,7 +152,7 @@ export function IncidentsTab() {
           <Field label="Unit PIC">
             <Select value={filters.pic} onChange={event => setFilters(current => ({ ...current, pic: event.target.value }))}>
               <option value="">Semua</option>
-              {PIC_OPTIONS.map(pic => <option key={pic} value={pic}>{pic}</option>)}
+              {['Teknik', 'Keamanan'].map(pic => <option key={pic} value={pic}>{pic}</option>)}
             </Select>
           </Field>
           <label className="flex items-end">
@@ -113,10 +191,43 @@ export function IncidentsTab() {
               </tr>
             </thead>
             <tbody>
-              {filteredItems.length === 0 ? (
+              {filteredRows.length === 0 ? (
                 <tr><td colSpan={12} className="py-10 text-center text-sm text-slate-500">Tidak ada data untuk filter ini.</td></tr>
               ) : (
-                filteredItems.map(item => {
+                filteredRows.map(row => {
+                  if (row.rowKind === 'util') {
+                    const sevColor = row.sevLabel ? getSeverityColor(row.sevLabel as never) : null;
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <strong>{row.lokTitle}</strong>
+                          <br /><span className="text-xs text-slate-500">{row.lokSub}</span>
+                        </td>
+                        <td>{row.jenis}<br /><span style={{ color: UTILITY_STATUS_COLOR[row.status], fontWeight: 600 }}>{row.status}</span></td>
+                        <td>{row.kendala}</td>
+                        <td>
+                          {row.sevLabel && sevColor ? (
+                            <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${sevColor}20`, color: sevColor }}>{row.sevLabel}</span>
+                          ) : '-'}
+                        </td>
+                        <td><span className="text-slate-400">data</span></td>
+                        <td>
+                          <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: UTILITY_STATUS_COLOR[row.status] }}>{row.status}</span>
+                        </td>
+                        <td>{row.pic}</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td className="whitespace-nowrap text-slate-400">data dummy</td>
+                        <td>
+                          <Button size="sm" variant="ghost" onClick={() => setActiveTab('t-peta')}>
+                            <ArrowUpRight className="mr-1 inline h-3.5 w-3.5" />Peta
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  const item = row.item;
                   const age = ageOf(item, time);
                   const kondisi = item.kind === 'aset'
                     ? <span style={{ color: getStatusColor(item.status), fontWeight: 600 }}>{item.status}</span>
@@ -132,7 +243,7 @@ export function IncidentsTab() {
                         {item.kind === 'aset' && item.nama && <><br /><span className="text-xs text-slate-500">{item.nama}</span></>}
                         {item.kind === 'inc' && <><br /><span className="text-xs text-slate-500">{item.lok}</span></>}
                       </td>
-                      <td>{item.jenis}<br />{kondisi}</td>
+                      <td>{itemJenis(item)}<br />{kondisi}</td>
                       <td>{item.masalah}</td>
                       <td>
                         {item.masalah === '-' ? '-' : (
@@ -171,6 +282,60 @@ export function IncidentsTab() {
           Alur: <b>Terdeteksi</b> → <b>Terverifikasi</b> (operator) → <b>Ditugaskan</b> (PIC) → <b>Dalam penanganan</b> → <b>Menunggu verifikasi</b> (PIC mengunggah foto bukti) → <b>Selesai</b> (Command Center menyetujui foto) atau kembali ke penanganan bila ditolak. Setiap perubahan tercatat dengan waktu.
         </p>
       </section>
+    </div>
+  );
+}
+
+// Panel kualitas IPAL (Fase 3): BOD/COD per titik vs ambang, PIC Keamanan.
+function IpalPanel() {
+  return (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+      <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
+        <h2 className="text-sm font-semibold text-slate-900">Kualitas IPAL — BOD &amp; COD</h2>
+        <p className="text-[11px] text-slate-500">PIC Keamanan · ambang BOD 30 mg/L · COD 100 mg/L (data dummy)</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:px-5">
+        {IPAL_POINTS.map(p => {
+          if (!p.sampel) return null;
+          const over = isOverLimit(p);
+          return (
+            <article key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-slate-900">{p.label}</p>
+                  <p className="text-[10px] text-slate-500">PIC {p.pic}</p>
+                </div>
+                <span
+                  className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                  style={{ background: over ? UTILITY_STATUS_COLOR.Gangguan : UTILITY_STATUS_COLOR.Normal }}
+                >
+                  {over ? 'Melebihi ambang' : 'Normal'}
+                </span>
+              </div>
+              <IpalBar label="BOD" value={p.sampel.bod} limit={p.sampel.bodLimit} />
+              <IpalBar label="COD" value={p.sampel.cod} limit={p.sampel.codLimit} />
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function IpalBar({ label, value, limit }: { label: string; value: number; limit: number }) {
+  const over = value > limit;
+  const pct = Math.min(100, Math.round((value / limit) * 100));
+  return (
+    <div className="mt-2.5">
+      <div className="flex items-baseline justify-between text-[11px]">
+        <span className="font-semibold text-slate-700">{label}</span>
+        <span className="tabular-nums" style={{ color: over ? '#C92A2A' : '#495057', fontWeight: over ? 700 : 400 }}>
+          {value} mg/L <span className="text-slate-400">(ambang {limit})</span>
+        </span>
+      </div>
+      <div className="relative mt-1 h-2 overflow-hidden rounded-full bg-slate-200">
+        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: over ? '#C92A2A' : '#2F9E44' }} />
+      </div>
     </div>
   );
 }

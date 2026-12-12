@@ -265,7 +265,7 @@ export const ASSET_ICONS: Record<string, [string, string]> = {
   Kavling: ['🏭', '#F1F3F5'],
 };
 
-export const JENIS_FILTER = ['Banjir', 'Kecelakaan', 'Kemacetan', 'Kebakaran', 'Pompa', 'PJU', 'IPAL', 'Saluran', 'CCTV', 'Kavling'];
+export const JENIS_FILTER = ['Banjir', 'Kecelakaan', 'Kemacetan', 'Kebakaran', 'Air', 'Listrik', 'IPAL', 'PJU', 'Saluran', 'CCTV', 'Kavling'];
 
 export const FLOW_OPTIONS = ['Normal', 'Terdeteksi', 'Terverifikasi', 'Ditugaskan', 'Dalam penanganan', 'Menunggu verifikasi', 'Selesai'];
 

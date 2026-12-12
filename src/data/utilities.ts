@@ -27,6 +27,8 @@ export interface UtilityPoint {
   lon: number;
   // Metrik dummy yang tampil di popup: [label, nilai].
   metrics: [string, string][];
+  // Sampel kualitas untuk IPAL (BOD/COD vs ambang) — Fase 3.
+  sampel?: { bod: number; cod: number; bodLimit: number; codLimit: number };
 }
 
 const EARTH_M = 111320;
@@ -129,11 +131,13 @@ export const IPAL_POINTS: UtilityPoint[] = [
     id: 'IPAL-01', layer: 'IPAL K-05', label: 'IPAL K-05 · outlet utama', status: 'Normal', pic: 'Keamanan',
     ...off('D', 18, -14),
     metrics: [['BOD', '22 mg/L'], ['COD', '68 mg/L'], ['Ambang BOD/COD', '30 / 100 mg/L'], ['Status', 'Memenuhi baku mutu']],
+    sampel: { bod: 22, cod: 68, bodLimit: 30, codLimit: 100 },
   },
   {
     id: 'IPAL-02', layer: 'IPAL K-05', label: 'IPAL kolam timur', status: 'Gangguan', pic: 'Keamanan',
     ...off('N3', 18, -14),
     metrics: [['BOD', '41 mg/L (tinggi)'], ['COD', '132 mg/L (tinggi)'], ['Ambang BOD/COD', '30 / 100 mg/L'], ['Status', 'Melebihi ambang — perlu tindakan']],
+    sampel: { bod: 41, cod: 132, bodLimit: 30, codLimit: 100 },
   },
 ];
 
@@ -214,3 +218,41 @@ export const UTILITY_STATUS_COLOR: Record<UtilityStatus, string> = {
 
 // Jumlah item bermasalah (untuk ringkasan Fase 3/4).
 export const UTILITY_FAULT_COUNT = ALL_MAP_POINTS.filter(p => p.status !== 'Normal').length;
+
+// === Fase 3: kondisi Air & Listrik per Industri ===
+// Tiap industri dilayani titik Air/Listrik dummy terdekat dari daftar di atas.
+const distM2 = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const R = 6371000, p = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * p, dLon = (b.lon - a.lon) * p;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)));
+};
+
+function nearestPoint(points: UtilityPoint[], target: UtilityPoint): { point: UtilityPoint; distM: number } {
+  let best = points[0], bestD = Infinity;
+  for (const pt of points) {
+    const d = distM2(target, pt);
+    if (d < bestD) { bestD = d; best = pt; }
+  }
+  return { point: best, distM: Math.round(bestD) };
+}
+
+export interface IndustryUtilityCondition {
+  industry: UtilityPoint;
+  water: UtilityPoint; waterDistM: number;
+  power: UtilityPoint; powerDistM: number;
+}
+
+export const INDUSTRY_UTILITIES: IndustryUtilityCondition[] = INDUSTRY_POINTS.map(industry => {
+  const w = nearestPoint(WATER_POINTS, industry);
+  const p = nearestPoint(POWER_POINTS, industry);
+  return { industry, water: w.point, waterDistM: w.distM, power: p.point, powerDistM: p.distM };
+});
+
+// Metrik kunci untuk daftar kendala, mis. "Tekanan 0.9 bar (rendah)" / "Beban 62%".
+export const keyMetric = (pt: UtilityPoint): string =>
+  pt.metrics[0] ? `${pt.metrics[0][0]} ${pt.metrics[0][1]}` : '-';
+
+// IPAL melebihi ambang bila BOD atau COD melewati batasnya.
+export const isOverLimit = (pt: UtilityPoint): boolean =>
+  !!pt.sampel && (pt.sampel.bod > pt.sampel.bodLimit || pt.sampel.cod > pt.sampel.codLimit);
