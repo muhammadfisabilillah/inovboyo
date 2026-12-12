@@ -80,7 +80,7 @@ function SummaryTiles({ expiring, tenants }: { expiring: Tenant[]; tenants: Tena
       {tiles.map(tile => {
         const Icon = tile.icon;
         return (
-          <div key={tile.label} className="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+          <div key={tile.label} className="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(16,42,50,0.04)] transition-shadow hover:shadow-[0_10px_24px_-12px_rgba(11,47,54,0.25)]">
             <span className={cn('inline-flex h-8 w-8 items-center justify-center rounded-lg', tile.color)}><Icon className="h-4 w-4" /></span>
             <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">{tile.value}</p>
             <p className="text-[11px] font-medium text-slate-600">{tile.label}</p>
@@ -442,7 +442,7 @@ export function TenantsTab() {
   return (
     <div className="mx-auto max-w-[1600px] space-y-4 pb-8">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D2B34] via-[#102C35] to-[#115E6B] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

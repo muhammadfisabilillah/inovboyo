@@ -103,7 +103,7 @@ export function ReportsTab() {
 
   return (
     <div className="mx-auto max-w-[1480px] space-y-6 pb-8">
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D2B34] via-[#102C35] to-[#115E6B] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-4 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -137,7 +137,7 @@ export function ReportsTab() {
             const Icon = metric.icon;
             const toneClass = metric.tone === 'red' ? 'bg-rose-50 text-rose-700' : metric.tone === 'amber' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700';
             return (
-              <article key={metric.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+              <article key={metric.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,42,50,0.04)] transition-shadow hover:shadow-[0_10px_24px_-12px_rgba(11,47,54,0.25)]">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-slate-500">{metric.label}</p>
                   <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${toneClass}`}><Icon className="h-4 w-4" /></span>
@@ -219,7 +219,7 @@ export function ReportsTab() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200"><Timer className="h-3 w-3 text-sky-600" /> Waktu kejadian lengkap</span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200"><FileBarChart2 className="h-3 w-3 text-teal-700" /> PDF & Excel</span>
           </div>
-          <pre className="max-h-[520px] min-h-[340px] overflow-auto whitespace-pre-wrap bg-[#102C35] px-5 py-4 font-mono text-[11px] leading-relaxed text-teal-50">{report}</pre>
+          <pre className="max-h-[520px] min-h-[340px] overflow-auto whitespace-pre-wrap bg-gradient-to-br from-[#0D2B34] via-[#102C35] to-[#115E6B] px-5 py-4 font-mono text-[11px] leading-relaxed text-teal-50">{report}</pre>
           <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-500">
             <ArrowDownToLine className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
             Data dummy/ilustrasi untuk demonstrasi, bukan kondisi operasional sebenarnya.

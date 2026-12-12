@@ -12,7 +12,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
     
     const variants = {
-      primary: 'bg-sier-teal text-white hover:bg-sier-tealLight focus:ring-sier-teal',
+      primary: 'bg-sier-teal text-white shadow-sm hover:bg-sier-tealLight focus:ring-sier-teal',
       secondary: 'bg-white text-sier-dark border border-sier-border hover:bg-sier-card focus:ring-sier-border',
       danger: 'bg-sier-red text-white hover:bg-red-600 focus:ring-sier-red',
       ghost: 'bg-transparent text-sier-dark hover:bg-sier-card focus:ring-sier-border',

@@ -63,7 +63,7 @@ export function MapTab() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-4 pb-8">
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D2B34] via-[#102C35] to-[#115E6B] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -133,7 +133,7 @@ export function MapTab() {
 // ===== Bingkai peta =====
 function MapStage({ children, focusItem, geoMode }: { children: React.ReactNode; focusItem?: SIERItem; geoMode?: boolean }) {
   return (
-    <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 shadow-[0_16px_40px_-28px_rgba(11,47,54,0.55)]">
+    <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 shadow-[0_20px_45px_-20px_rgba(11,47,54,0.45)]">
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Peta kawasan SIER

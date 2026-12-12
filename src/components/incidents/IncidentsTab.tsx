@@ -135,7 +135,7 @@ export function IncidentsTab() {
 
   return (
     <div className="mx-auto max-w-[1480px] space-y-5 pb-8">
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D2B34] via-[#102C35] to-[#115E6B] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-14 -top-20 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

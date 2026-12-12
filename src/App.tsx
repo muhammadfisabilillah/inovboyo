@@ -51,7 +51,7 @@ export default function App() {
   const ActiveTab = TabComponents[activeTab] || MapTab;
 
   return (
-    <div className="min-h-screen bg-sier-gray/10 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-[#E9F1F1] via-[#F2F5F5] to-[#F4F6F8] flex flex-col">
       <Header />
       
       {/* Dummy Data Banner */}
