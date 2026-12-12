@@ -10,7 +10,7 @@ import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
 import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, freshnessRecords, giliranHint, isMyTurn, plainProblem } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, freshnessRecords, giliranHint, isMyTurn, plainProblem, taskStepIndex, TASK_STEP_LABELS, type UtilityTask } from '../../data/utilities';
 import { cn, getFlowBadgeClass } from '../../utils/helpers';
 import type { SIERItem } from '../../types';
 
@@ -217,6 +217,18 @@ function SummaryCard() {
   );
 }
 
+// Indikator 5 langkah: titik terisi vs kosong (terbaca tanpa warna), tooltip = langkah kini.
+function StepDots({ task }: { task: UtilityTask }) {
+  const idx = taskStepIndex(task);
+  return (
+    <span className="flex shrink-0 items-center gap-[3px]" role="img" aria-label={`Langkah ${idx + 1} dari 5: ${TASK_STEP_LABELS[task.status]}`} title={TASK_STEP_LABELS[task.status]}>
+      {[0, 1, 2, 3, 4].map(i => (
+        <span key={i} className={`h-2 w-2 rounded-full ${i <= idx ? 'bg-slate-800' : 'border border-slate-300 bg-white'}`} />
+      ))}
+    </span>
+  );
+}
+
 // Daftar task terbuka yang sama dengan panel "Kendala aktif" di peta.
 // Baris: satu kalimat masalah + giliran; aksi utama ke tab Tugas (highlight).
 function RailTasksList() {
@@ -238,6 +250,7 @@ function RailTasksList() {
                 {giliranHint(t)} · <span className="font-mono">{t.id}</span>
               </p>
             </div>
+            <StepDots task={t} />
             <Button
               size="sm"
               variant={myTurn ? 'primary' : 'secondary'}

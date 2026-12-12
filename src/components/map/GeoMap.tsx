@@ -6,7 +6,7 @@ import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, isOverLimit, kavlingOf, meterEffectiveStatus, plainProblem, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, isOverLimit, kavlingOf, meterEffectiveStatus, plainProblem, taskIdForPoint, taskStepIndex, TASK_STEP_LABELS, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
 import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import { useAppStore } from '../../store/appStore';
 import type { SIERItem } from '../../types';
@@ -522,6 +522,11 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] transition hover:bg-slate-50"
                 >
                   <span className="min-w-0 flex-1 truncate font-semibold text-slate-800" title={plainProblem(t)}>{plainProblem(t)}</span>
+                  <span className="flex shrink-0 items-center gap-[2px]" role="img" aria-label={`Langkah ${taskStepIndex(t) + 1} dari 5: ${TASK_STEP_LABELS[t.status]}`} title={TASK_STEP_LABELS[t.status]}>
+                    {[0, 1, 2, 3, 4].map(i => (
+                      <span key={i} className={`h-[6px] w-[6px] rounded-full ${i <= taskStepIndex(t) ? 'bg-slate-800' : 'border border-slate-300 bg-white'}`} />
+                    ))}
+                  </span>
                   <span className="shrink-0 font-mono text-[9px] text-slate-400">{t.id}</span>
                 </button>
               </li>

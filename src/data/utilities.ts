@@ -309,6 +309,17 @@ export function isMyTurn(task: UtilityTask, role: string | undefined): boolean {
   return false;
 }
 
+// Indikator 5 langkah: indeks (0–4) dan label tampilnya ("Baru" dibaca Terdeteksi).
+export const TASK_STEP_LABELS: Record<TaskStatus, string> = {
+  Baru: 'Terdeteksi',
+  Ditugaskan: 'Ditugaskan',
+  'Dalam penanganan': 'Dalam penanganan',
+  'Menunggu verifikasi': 'Menunggu verifikasi',
+  Selesai: 'Selesai',
+};
+
+export const taskStepIndex = (t: UtilityTask): number => TASK_STATUS_ORDER.indexOf(t.status);
+
 // === Fase 4: satu alur fault -> task untuk semua jenis aset ===
 // Titik/industri bermasalah otomatis menjadi task; PIC mengikuti titiknya
 // (Teknik = Air/Listrik/PJU, Keamanan = IPAL/CCTV — sudah di field `pic`).
