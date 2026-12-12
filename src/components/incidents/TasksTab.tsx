@@ -5,18 +5,12 @@ import { Badge, Button } from '../ui';
 import { formatTimeDisplay, getFlowBadgeClass, getSeverityColor } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
 import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, type TaskStatus, type UtilityTask } from '../../data/utilities';
-import { ActionButtons } from './ActionButtons';
+import { ActionButtons, TaskActionButtons } from './ActionButtons';
 
-const NEXT_TASK_LABEL: Record<TaskStatus, string> = {
-  Baru: 'Tugaskan',
-  Ditugaskan: 'Kerjakan',
-  'Dalam penanganan': 'Unggah foto',
-  'Menunggu verifikasi': 'Verifikasi',
-  Selesai: 'Selesai',
-};
+const displayStatus = (s: TaskStatus): string => (s === 'Baru' ? 'Terdeteksi' : s);
 
 export function TasksTab() {
-  const { items, user, time, activeTab, openReview, utilityTasks, advanceUtilityTask, resetUtilityTasks, setUtilityFocus, setActiveTab, focusedTaskId } = useAppStore();
+  const { items, user, time, activeTab, openReview, utilityTasks, resetUtilityTasks, setUtilityFocus, setActiveTab, focusedTaskId } = useAppStore();
   const [picFilter, setPicFilter] = useState<'Semua' | 'Teknik' | 'Keamanan'>(
     user?.role === 'Teknik' || user?.role === 'Keamanan' ? user.role : 'Semua',
   );
@@ -65,9 +59,9 @@ export function TasksTab() {
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <Summary value={wos.length} label="Ditugaskan" />
-            <Summary value={activeCount} label="Ditangani" />
-            <Summary value={queue.length} label="Verifikasi" />
+            <Summary value={wos.filter(i => i.flow === 'Ditugaskan').length + utilityFiltered.filter(t => t.status === 'Ditugaskan').length} label="Ditugaskan" />
+            <Summary value={activeCount + utilityFiltered.filter(t => t.status === 'Dalam penanganan').length} label="Ditangani" />
+            <Summary value={queue.length + utilityFiltered.filter(t => t.status === 'Menunggu verifikasi').length} label="Verifikasi" />
           </div>
         </div>
       </section>
@@ -99,7 +93,7 @@ export function TasksTab() {
           <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
           {TASK_STATUS_ORDER.map(s => (
             <span key={s} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: `${TASK_STATUS_COLOR[s]}1A`, color: TASK_STATUS_COLOR[s] }}>
-              {s} · {taskCounts[s]}
+              {displayStatus(s)} · {taskCounts[s]}
             </span>
           ))}
           <Button size="sm" variant="ghost" className="ml-auto" onClick={resetUtilityTasks}>
@@ -153,16 +147,12 @@ export function TasksTab() {
                     </td>
                     <td>{task.pic}</td>
                     <td>
-                      <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: TASK_STATUS_COLOR[task.status] }}>{task.status}</span>
+                      <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: TASK_STATUS_COLOR[task.status] }}>{displayStatus(task.status)}</span>
                     </td>
                     <td className="whitespace-nowrap tabular-nums">{formatTimeDisplay(task.createdAt)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-1">
-                        {task.status !== 'Selesai' ? (
-                          <Button size="sm" variant="primary" onClick={() => advanceUtilityTask(task.id)}>{NEXT_TASK_LABEL[task.status]}</Button>
-                        ) : (
-                          <span className="text-xs font-semibold text-emerald-700">✓ Selesai</span>
-                        )}
+                        <TaskActionButtons task={task} />
                         <Button size="sm" variant="ghost" onClick={() => lihatDiPeta(task)}>
                           <ArrowUpRight className="mr-1 inline h-3.5 w-3.5" />Peta
                         </Button>

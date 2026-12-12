@@ -4,7 +4,7 @@ import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem,
 import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
 import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
 import { TENANT_SEED, type Tenant } from '../data/tenants';
-import { deriveUtilityTasks, TASK_STATUS_ORDER, type TaskStatus, type UtilityTask } from '../data/utilities';
+import { deriveUtilityTasks, type TaskStatus, type UtilityTask } from '../data/utilities';
 
 interface AppState {
   // Auth
@@ -103,7 +103,6 @@ interface AppState {
 
   // Tugas utilitas (Fase 4 — satu alur fault->task; tersimpan di browser)
   utilityTasks: UtilityTask[];
-  advanceUtilityTask: (id: string) => void; // TODO checkpoint: diganti aksi tergating di bawah (dipakai UI sampai commit berikutnya)
   verifyUtilityTask: (id: string) => void;
   startUtilityTask: (id: string) => void;
   finishUtilityTask: (id: string, photo: string, note: string, safe: boolean) => void;
@@ -483,29 +482,6 @@ export const useAppStore = create<AppState>()(
       // operator verifikasi & setujui/tolak; PIC unit sendiri mulai & kirim foto.
       // Selesai hanya lewat approve operator -> aset pulih di semua tampilan.
       utilityTasks: deriveUtilityTasks(),
-      advanceUtilityTask: (id) => {
-        const task = get().utilityTasks.find(t => t.id === id);
-        if (!task) return;
-        const idx = TASK_STATUS_ORDER.indexOf(task.status);
-        const next: TaskStatus | undefined = TASK_STATUS_ORDER[idx + 1];
-        if (!next) return;
-        const now = get().time;
-        set(state => ({
-          utilityTasks: state.utilityTasks.map(t => t.id === id ? {
-            ...t,
-            status: next,
-            ...(next === 'Ditugaskan' ? { assignedAt: now } : {}),
-            ...(next === 'Dalam penanganan' ? { startedAt: now } : {}),
-            ...(next === 'Selesai' ? { doneAt: now } : {}),
-          } : t),
-        }));
-        get().notify(
-          next === 'Selesai'
-            ? `✔ ${task.id} selesai — ${task.sourceLabel} pulih.`
-            : `${task.id} → ${next} (PIC ${task.pic}).`,
-          next === 'Selesai' ? 'success' : 'info',
-        );
-      },
       verifyUtilityTask: (id) => {
         const { utilityTasks, user, time } = get();
         const t = utilityTasks.find(x => x.id === id);
@@ -543,6 +519,7 @@ export const useAppStore = create<AppState>()(
         }
         if (t.status !== 'Dalam penanganan') return;
         set(state => ({
+          fixTargetId: null,
           utilityTasks: state.utilityTasks.map(x => x.id === id ? {
             ...x, status: 'Menunggu verifikasi', photo, note, safe, by: user.name, submitAt: time,
           } : x),
@@ -559,6 +536,7 @@ export const useAppStore = create<AppState>()(
         }
         if (t.status !== 'Menunggu verifikasi') return;
         set(state => ({
+          reviewTargetId: null,
           utilityTasks: state.utilityTasks.map(x => x.id === id ? {
             ...x, status: 'Selesai', doneAt: time, closedAt: time, approvedBy: user.name,
           } : x),
@@ -580,6 +558,7 @@ export const useAppStore = create<AppState>()(
         }
         if (t.status !== 'Menunggu verifikasi') return;
         set(state => ({
+          reviewTargetId: null,
           utilityTasks: state.utilityTasks.map(x => x.id === id ? {
             ...x, status: 'Dalam penanganan', rejects: (x.rejects || 0) + 1, rejectReason: r,
           } : x),

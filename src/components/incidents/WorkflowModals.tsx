@@ -2,6 +2,43 @@ import { useState } from 'react';
 import { useAppStore } from '../../store/appStore';
 import { Modal, Button, Textarea } from '../ui';
 import { getIncidentModel, formatTime } from '../../data/initialData';
+import type { SIERItem } from '../../types';
+import type { UtilityTask } from '../../data/utilities';
+
+// Adapter: task utilitas TSK-* ditampilkan Fix/ReviewModal yang sama persis.
+function taskToItem(t: UtilityTask): SIERItem {
+  return {
+    kind: 'aset',
+    id: t.id,
+    lok: t.sourceLabel,
+    lokCode: t.sourceLabel,
+    jenis: t.type,
+    kategori: t.type,
+    pic: t.pic,
+    flow: t.status === 'Baru' ? 'Terdeteksi' : t.status,
+    masalah: t.description,
+    status: t.faultStatus,
+    ins: true,
+    age0: 0,
+    nama: '',
+    sev: t.severity,
+    conf: null,
+    src: 'Tugas utilitas',
+    log: [],
+    updAt: t.createdAt,
+    wo: t.id,
+    assignedAt: t.assignedAt ?? undefined,
+    photo: t.photo ?? undefined,
+    note: t.note,
+    safe: t.safe,
+    by: t.by,
+    submitAt: t.submitAt ?? undefined,
+    approvedBy: t.approvedBy ?? undefined,
+    closedAt: t.closedAt ?? undefined,
+    rejects: t.rejects,
+    rejectReason: t.rejectReason,
+  } as unknown as SIERItem;
+}
 
 export function WorkflowModals() {
   const fixTargetId = useAppStore(s => s.fixTargetId);
@@ -16,8 +53,15 @@ export function WorkflowModals() {
 }
 
 function FixModal() {
-  const { fixTargetId, items, user, closeFix, finishItem } = useAppStore();
-  const item = items.find(x => x.id === fixTargetId);
+  const fixTargetId = useAppStore(s => s.fixTargetId);
+  const items = useAppStore(s => s.items);
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const user = useAppStore(s => s.user);
+  const closeFix = useAppStore(s => s.closeFix);
+  const finishItem = useAppStore(s => s.finishItem);
+  const finishUtilityTask = useAppStore(s => s.finishUtilityTask);
+  const rawTask = utilityTasks.find(t => t.id === fixTargetId);
+  const item = items.find(x => x.id === fixTargetId) || (rawTask ? taskToItem(rawTask) : undefined);
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [safe, setSafe] = useState(false);
@@ -74,7 +118,7 @@ function FixModal() {
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" onClick={closeFix}>Batal</Button>
-          <Button variant="primary" disabled={!photo} onClick={() => photo && finishItem(item.id, photo, note.trim(), safe)}>
+          <Button variant="primary" disabled={!photo} onClick={() => photo && (rawTask ? finishUtilityTask(item.id, photo, note.trim(), safe) : finishItem(item.id, photo, note.trim(), safe))}>
             Kirim ke Command Center
           </Button>
         </div>
@@ -84,8 +128,18 @@ function FixModal() {
 }
 
 function ReviewModal() {
-  const { reviewTargetId, items, user, time, closeReview, approveItem, rejectItem } = useAppStore();
-  const item = items.find(x => x.id === reviewTargetId);
+  const reviewTargetId = useAppStore(s => s.reviewTargetId);
+  const items = useAppStore(s => s.items);
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const user = useAppStore(s => s.user);
+  const time = useAppStore(s => s.time);
+  const closeReview = useAppStore(s => s.closeReview);
+  const approveItem = useAppStore(s => s.approveItem);
+  const rejectItem = useAppStore(s => s.rejectItem);
+  const approveUtilityTask = useAppStore(s => s.approveUtilityTask);
+  const rejectUtilityTask = useAppStore(s => s.rejectUtilityTask);
+  const rawTask = utilityTasks.find(t => t.id === reviewTargetId);
+  const item = items.find(x => x.id === reviewTargetId) || (rawTask ? taskToItem(rawTask) : undefined);
   const [checked, setChecked] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -100,7 +154,7 @@ function ReviewModal() {
       setError('Centang pengecekan foto, CCTV/sensor terlebih dahulu.');
       return;
     }
-    approveItem(item.id);
+    if (rawTask) approveUtilityTask(item.id); else approveItem(item.id);
   };
 
   const handleReject = () => {
@@ -109,7 +163,7 @@ function ReviewModal() {
       setError('Tulis alasan penolakan agar PIC tahu apa yang harus diperbaiki.');
       return;
     }
-    rejectItem(item.id, r);
+    if (rawTask) rejectUtilityTask(item.id, r); else rejectItem(item.id, r);
   };
 
   return (
