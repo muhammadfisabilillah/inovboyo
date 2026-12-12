@@ -220,13 +220,13 @@ export function LoginPage() {
               <div className="bg-[#F4F6F8] border border-sier-border/60 rounded-xl p-3.5 text-xs">
                 <div className="font-semibold mb-2.5 flex items-center flex-wrap gap-1.5 text-sier-dark">
                   <span className="w-1.5 h-1.5 rounded-full bg-sier-teal animate-pulse" />
-                  Akun demo
-                  <span className="font-normal text-sier-gray">· sandi semua:</span>
+                  AKUN DEMO — pilih peran untuk demo
+                  <span className="font-normal text-sier-gray">· sandi semua akun:</span>
                   <code className="px-1.5 py-0.5 bg-sier-dark text-sier-tealLight rounded font-mono text-[11px]">sier2026</code>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="lg-demo-account" className="block text-[11px] font-semibold text-sier-dark mb-1">
-                    Akun demo — pilih untuk mengisi otomatis, lalu tekan <b>Masuk</b>
+                    Pilih peran demo (Operator / PIC Teknik / PIC Keamanan) — terisi otomatis, lalu klik <b>Masuk</b>
                   </label>
                   <select
                     id="lg-demo-account"
@@ -237,14 +237,14 @@ export function LoginPage() {
                     }}
                     className="w-full rounded-lg border border-sier-border bg-white px-2.5 py-2 text-xs text-sier-dark outline-none focus:border-sier-teal"
                   >
-                    <option value="" disabled>Pilih akun demo…</option>
+                    <option value="" disabled>Pilih peran demo di sini…</option>
                     {USERS.map(user => (
                       <option key={user.u} value={user.u}>{user.name} ({user.u}) — {user.ket}</option>
                     ))}
                   </select>
                 </div>
                 <p className="text-[11px] text-sier-gray text-center">
-                  Pilih akun demo untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
+                  Ganti peran kapan saja: klik <b>Keluar</b> di header, lalu pilih peran demo lagi di sini.
                 </p>
               </div>
 
