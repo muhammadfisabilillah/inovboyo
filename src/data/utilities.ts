@@ -4,7 +4,7 @@
 // Dipakai lagi di Fase 3 (daftar kendala) & Fase 4 (alur tugas per PIC).
 import { MAP_NODE_COORDS } from '../utils/mapGeo';
 import { TENANT_SEED } from './tenants';
-import { hasMeterPair, meterReading, worstMeterStatus } from './meterReadings';
+import { METER_READINGS, formatMeterNilai, hasMeterPair, meterReading, worstMeterStatus } from './meterReadings';
 
 export type UtilityStatus = 'Normal' | 'Waspada' | 'Gangguan' | 'Padam' | 'Offline';
 
@@ -309,7 +309,9 @@ const isFaultyPoint = (p: UtilityPoint): boolean =>
   p.status === 'Gangguan' || p.status === 'Padam' || p.status === 'Offline' ||
   (!!p.sampel && isOverLimit(p));
 
-// Turunkan task awal dari data dummy: 4 titik bermasalah + gangguan per industri.
+// Turunkan task awal: 4 titik bermasalah + 6 meter CSV bermasalah + industri
+// turunan (tanpa meter) yang masih terkena gangguan titik terdekat (AIR-02).
+// Total target Checkpoint B: 13 task (Teknik 11, Keamanan 2).
 export function deriveUtilityTasks(): UtilityTask[] {
   const tasks: UtilityTask[] = [];
 
@@ -336,7 +338,35 @@ export function deriveUtilityTasks(): UtilityTask[] {
     });
   }
 
+  // Task meter CSV: satu task Teknik per meter bermasalah (UA/UL).
+  for (const m of METER_READINGS) {
+    if (m.status === 'Normal') continue;
+    const ind = INDUSTRY_POINTS.find(x => x.metrics[0]?.[1] === m.kavling);
+    if (!ind) continue;
+    const label = m.jenis === 'Air' ? 'Tekanan' : 'Tegangan';
+    tasks.push({
+      id: `TSK-${m.id}`,
+      sourceKind: 'industry',
+      sourceId: ind.id,
+      industryId: ind.id,
+      mapId: ind.id,
+      type: m.jenis,
+      sourceLabel: ind.label,
+      description: `${m.kavling} · ${m.industriCsvId} — ${m.id} ${label} ${formatMeterNilai(m)} (${m.status}, ${m.menitSejakPembaruan} mnt lalu)`,
+      severity: taskSeverity(m.status),
+      pic: 'Teknik',
+      faultStatus: m.status,
+      status: 'Baru',
+      createdAt: -m.menitSejakPembaruan,
+      lat: ind.lat,
+      lon: ind.lon,
+    });
+  }
+
+  // Industri turunan tanpa meter CSV: cascade AIR-02 kini hanya K-09/K-10/K-12
+  // (K-01 meter Normal, K-08 digantikan task UL-03 di atas).
   for (const c of INDUSTRY_UTILITIES) {
+    if (hasMeterPair(kavlingOf(c.industry))) continue;
     const sides = [
       { jenis: 'Air', pt: c.water, distM: c.waterDistM },
       { jenis: 'Listrik', pt: c.power, distM: c.powerDistM },
