@@ -6,7 +6,7 @@ import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
-import { ALL_MAP_POINTS, LAYER_META, TASK_STATUS_COLOR, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, isOverLimit, kavlingOf, meterEffectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, isOverLimit, kavlingOf, meterEffectiveStatus, plainProblem, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
 import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import { useAppStore } from '../../store/appStore';
 import type { SIERItem } from '../../types';
@@ -152,7 +152,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   const layerRef = useRef<L.LayerGroup | null>(null);
   const debugRef = useRef<L.LayerGroup | null>(null);
   const labelRef = useRef<L.LayerGroup | null>(null);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
   const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
   const utilityMarkerRefs = useRef<Record<string, L.Marker>>({});
   const utilityTasks = useAppStore(s => s.utilityTasks);
@@ -519,12 +519,10 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
                 <button
                   type="button"
                   onClick={() => useAppStore.getState().setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() })}
-                  className="flex w-full items-center gap-2 px-3 py-1 text-left text-[11px] transition hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] transition hover:bg-slate-50"
                 >
-                  <span className="font-bold text-slate-800">{t.id}</span>
-                  <span className="text-slate-500">{t.type}</span>
-                  <span className="text-slate-500">PIC {t.pic}</span>
-                  <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status === 'Baru' ? 'Terdeteksi' : t.status}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-slate-800" title={plainProblem(t)}>{plainProblem(t)}</span>
+                  <span className="shrink-0 font-mono text-[9px] text-slate-400">{t.id}</span>
                 </button>
               </li>
             ))}
