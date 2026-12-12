@@ -91,14 +91,20 @@ Persiapan Senin (urutan): 1) tab **Tugas PIC** → **Reset demo**;
 1. LoginPage: dropdown **Akun demo → Operator** → **Masuk**.
    Header: 5 tab utama terlihat; "Header sekarang ringkas, semua yang
    dipakai demo cukup satu klik."
-2. **Peta riil**: toggle **Label** mati/nyala; klik baris panel
-   **Kendala aktif** (buka dulu judulnya) → peta menuju marker.
-   "Marker bermasalah kini mudah ditemukan."
+2. **Peta riil**: toggle **Label** mati/nyala; panel **Kendala aktif**
+   kini tertutup secara default — klik judulnya sekali untuk membuka,
+   lalu klik barisnya → peta menuju marker. Barisnya kini kalimat
+   biasa (mis. "K-11 · Air padam, 0 bar") plus hint siapa yang giliran
+   bertindak; tombol **Tindak lanjut** membawa langsung ke task itu
+   di tab Tugas PIC (highlight), tanpa perlu mencari manual.
+   "Marker bermasalah kini mudah ditemukan dan mudah diproses."
 3. **Daftar Kendala**: filter Air/Listrik — meter UA/UL per industri.
 4. Tab **Industri & Kontrak**: Dummy E–H + masa kontrak.
 5. **Tugas PIC** (operator): **Verifikasi** TSK-IPAL-02.
 6. **Keluar** (header kanan) → Akun demo **PIC Keamanan** → **Masuk**:
-   Mulai penanganan → Unggah foto → Kirim. Marker IPAL **belum** pulih.
+   barisnya kini bertuliskan "Menunggu PIC Keamanan …" — Mulai
+   penanganan → Unggah foto → Kirim. Marker IPAL **belum** pulih
+   (baru pulih setelah operator menyetujui).
 7. **Keluar** → **Operator**: Tinjau foto → Setujui. Label hilang,
    badge turun, IPAL "Pulih".
 8. **Laporan**: statistik "12 dari 33 titik", seksi verifikasi/disutujui
