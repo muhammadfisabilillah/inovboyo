@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, Filter, ListFilter, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { Badge, Button, Select } from '../ui';
-import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
+import { getFlowBadgeClass, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
 import { JENIS_FILTER, FLOW_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
 import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus, type UtilityTask } from '../../data/utilities';
@@ -144,7 +144,7 @@ export function IncidentsTab() {
               <ShieldAlert className="h-3.5 w-3.5" /> Daftar kendala
             </div>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Kendala &amp; status utilitas</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Kejadian simulasi, kondisi aset, air &amp; listrik per industri, dan kualitas IPAL (BOD/COD) dalam satu daftar. Pantau status alur, PIC, serta kesegaran data setiap baris.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Insiden simulasi lama, kondisi aset, air &amp; listrik per industri, dan kualitas IPAL (BOD/COD) dalam satu daftar. Pantau status alur, PIC, serta kesegaran data setiap baris.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <Summary value={items.length} label="Total" />
@@ -214,9 +214,9 @@ export function IncidentsTab() {
                 <th>Keyakinan</th>
                 <th>Status alur</th>
                 <th>PIC</th>
-                <th>Terdeteksi</th>
-                <th>Ditugaskan</th>
-                <th>Perbaikan</th>
+                <th className="hidden 2xl:table-cell">Terdeteksi</th>
+                <th className="hidden 2xl:table-cell">Ditugaskan</th>
+                <th className="hidden 2xl:table-cell">Perbaikan</th>
                 <th>Data diperbarui</th>
                 <th>Aksi</th>
               </tr>
@@ -227,7 +227,6 @@ export function IncidentsTab() {
               ) : (
                 filteredRows.map(row => {
                   if (row.rowKind === 'util') {
-                    const sevColor = row.sevLabel ? getSeverityColor(row.sevLabel as never) : null;
                     return (
                       <tr key={row.id}>
                         <td>
@@ -237,8 +236,8 @@ export function IncidentsTab() {
                         <td>{row.jenis}<br /><span style={{ color: UTILITY_STATUS_COLOR[row.status], fontWeight: 600 }}>{row.status}</span></td>
                         <td>{row.kendala}</td>
                         <td>
-                          {row.sevLabel && sevColor ? (
-                            <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${sevColor}20`, color: sevColor }}>{row.sevLabel}</span>
+                          {row.sevLabel ? (
+                            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.sevLabel === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{row.sevLabel}</span>
                           ) : '-'}
                         </td>
                         <td><span className="text-slate-400">data</span></td>
@@ -246,9 +245,9 @@ export function IncidentsTab() {
                           <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: UTILITY_STATUS_COLOR[row.status] }}>{row.status}</span>
                         </td>
                         <td>{row.pic}</td>
-                        <td>-</td>
-                        <td>-</td>
-                        <td>-</td>
+                        <td className="hidden 2xl:table-cell">-</td>
+                        <td className="hidden 2xl:table-cell">-</td>
+                        <td className="hidden 2xl:table-cell">-</td>
                         <td className="whitespace-nowrap text-slate-400">data dummy</td>
                         <td>
                           <Button size="sm" variant="ghost" onClick={() => setActiveTab('t-peta')}>
@@ -264,6 +263,7 @@ export function IncidentsTab() {
                     ? <span style={{ color: getStatusColor(item.status), fontWeight: 600 }}>{item.status}</span>
                     : 'Simulasi';
                   const detection = detectionAt(item);
+                  const sev = item.masalah === '-' ? '-' : getSeverity(item, time);
                   const assigned = item.assignedAt != null ? formatOptionalTime(item.assignedAt) : '-';
                   const repair = repairAt(item);
 
@@ -278,17 +278,17 @@ export function IncidentsTab() {
                       <td>{item.masalah}</td>
                       <td>
                         {item.masalah === '-' ? '-' : (
-                          <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ background: `${getSeverityColor(getSeverity(item, time))}20`, color: getSeverityColor(getSeverity(item, time)) }}>
-                            {getSeverity(item, time)}
+                          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${sev === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {sev}
                           </span>
                         )}
                       </td>
                       <td>{item.conf ? formatPercent(item.conf) : <span className="text-slate-400">data</span>}</td>
                       <td><Badge variant={getFlowBadgeClass(item.flow) as any}>{item.flow}</Badge></td>
                       <td>{item.pic}</td>
-                      <td className="whitespace-nowrap tabular-nums">{detection != null ? formatOptionalTime(detection) : '-'}</td>
-                      <td className="whitespace-nowrap tabular-nums">{assigned}</td>
-                      <td className="whitespace-nowrap tabular-nums">
+                      <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">{detection != null ? formatOptionalTime(detection) : '-'}</td>
+                      <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">{assigned}</td>
+                      <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">
                         {repair ? <>{formatOptionalTime(repair.t)}<span className="block text-[10px] text-slate-500">{repair.label}</span></> : '-'}
                       </td>
                       <td className="whitespace-nowrap" style={{ color: age <= 15 ? '#2F9E44' : '#C92A2A', fontWeight: 600 }}>
@@ -332,7 +332,7 @@ function IpalPanel() {
           if (!p.sampel) return null;
           const over = isOverLimit(p) && !done(p.id);
           return (
-            <article key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
+            <article key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-slate-900">{p.label}</p>
