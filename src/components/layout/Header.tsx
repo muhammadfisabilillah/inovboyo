@@ -18,6 +18,10 @@ export function Header() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const simRef = useRef<HTMLDivElement>(null);
 
   // Tutup panel notifikasi saat klik di luar atau tekan Escape.
   useEffect(() => {
@@ -33,6 +37,24 @@ export function Header() {
       document.removeEventListener('keydown', onKey);
     };
   }, [notifOpen]);
+
+  // Dropdown Lainnya & Simulasi: tutup saat klik di luar atau Escape.
+  useEffect(() => {
+    if (!moreOpen && !simOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+      if (simRef.current && !simRef.current.contains(e.target as Node)) setSimOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setMoreOpen(false); setSimOpen(false); }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen, simOpen]);
 
   const toggleNotifications = () => {
     const next = !notifOpen;
@@ -52,7 +74,11 @@ export function Header() {
     { id: 't-arch', label: 'Arsitektur', short: 'Arsitektur', group: 'Wawasan', icon: LayoutDashboard },
   ];
   const activeTabMeta = tabs.find(tab => tab.id === activeTab);
-  const navGroups = ['Operasional', 'Wawasan'].map(group => ({ group, tabs: tabs.filter(tab => tab.group === group) }));
+  // 5 tab utama selalu terlihat di desktop; sisanya di dropdown "Lainnya".
+  const PRIMARY_IDS = ['t-peta', 't-kendala', 't-tugas', 't-tenan', 't-lap'];
+  const primaryTabs = PRIMARY_IDS.map(id => tabs.find(t => t.id === id)).filter((t): t is (typeof tabs)[number] => !!t);
+  const moreTabs = tabs.filter(t => !PRIMARY_IDS.includes(t.id));
+  const moreActive = moreTabs.some(t => t.id === activeTab);
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#102C35] text-white shadow-[0_8px_24px_-20px_rgba(4,20,25,0.8)]">
@@ -68,37 +94,110 @@ export function Header() {
         </div>
 
         <nav className="hidden min-w-0 flex-1 items-center gap-1 xl:flex" role="tablist" aria-label="Navigasi dashboard">
-          {navGroups.map(({ group, tabs: groupTabs }) => (
-            <div key={group} className="flex items-center gap-1">
-              {groupTabs.map(tab => {
-                const Icon = tab.icon;
-                const selected = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      'relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap',
-                      selected ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100',
-                    )}
-                  >
-                    {selected && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-300" />}
-                    <Icon className={cn('h-3.5 w-3.5', selected ? 'text-teal-200' : 'text-slate-500')} />
-                    {tab.label}
-                  </button>
-                );
-              })}
-              {group === 'Operasional' && <span className="mx-2 h-6 w-px bg-white/10" aria-hidden="true" />}
+          <div className="flex items-center gap-1">
+            {primaryTabs.map(tab => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    'relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap',
+                    selected ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100',
+                  )}
+                >
+                  {selected && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-300" />}
+                  <Icon className={cn('h-3.5 w-3.5', selected ? 'text-teal-200' : 'text-slate-500')} />
+                  {tab.label}
+                </button>
+              );
+            })}
+            {/* Dropdown Lainnya */}
+            <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                onClick={() => { setMoreOpen(v => !v); setSimOpen(false); }}
+                className={cn(
+                  'relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap',
+                  moreActive || moreOpen ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100',
+                )}
+              >
+                {moreActive && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-300" />}
+                Lainnya
+                <span aria-hidden="true" className={cn('text-[9px] transition-transform', moreOpen && 'rotate-180')}>▾</span>
+              </button>
+              {moreOpen && (
+                <div role="menu" aria-label="Tab lainnya" className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-sier-border bg-white p-1.5 text-sier-dark shadow-[0_18px_45px_-12px_rgba(11,47,54,0.45)]">
+                  {moreTabs.map(tab => {
+                    const Icon = tab.icon;
+                    const selected = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="menuitem"
+                        aria-current={selected ? 'page' : undefined}
+                        onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors',
+                          selected ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50',
+                        )}
+                      >
+                        <Icon className={cn('h-4 w-4', selected ? 'text-teal-700' : 'text-slate-400')} />
+                        {tab.label}
+                        {selected && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-teal-500" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          ))}
+          </div>
         </nav>
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2 py-1.5 xl:ml-0">
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-300/15 bg-emerald-300/10 px-2.5 py-1.5 sm:flex">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-            <span className="text-[10px] font-semibold text-emerald-100">Simulasi aktif</span>
+          <div className="relative" ref={simRef}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={simOpen}
+              onClick={() => { setSimOpen(v => !v); setMoreOpen(false); }}
+              className="hidden items-center gap-1.5 rounded-full border border-emerald-300/15 bg-emerald-300/10 px-2.5 py-1.5 sm:flex"
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              <span className="text-[10px] font-semibold text-emerald-100">Simulasi{simOpen ? ' ▴' : ' ▾'}</span>
+            </button>
+            {simOpen && (
+              <div role="dialog" aria-label="Pengaturan simulasi" className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-sier-border bg-white p-3.5 text-sier-dark shadow-[0_18px_45px_-12px_rgba(11,47,54,0.45)]">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold">Simulasi aktif</span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                </div>
+                <p className="mt-1 text-[11px] text-sier-gray">Kecepatan jam kawasan (1× = 1 menit per detik)</p>
+                <div className="mt-2 flex gap-1" role="group" aria-label="Kecepatan simulasi">
+                  {([1, 5, 10] as const).map(s => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={speed === s}
+                      onClick={() => setSpeed(s)}
+                      className={cn(
+                        'flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition-colors',
+                        speed === s ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                      )}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] text-sier-gray">Reset demo mengembalikan ke 1×.</p>
+              </div>
+            )}
           </div>
           <span className="hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
           <button
@@ -111,24 +210,6 @@ export function Header() {
             {mobileNavOpen ? <X className="h-4 w-4" /> : activeTabMeta ? <activeTabMeta.icon className="h-4 w-4 text-teal-200" /> : null}
             <span>{mobileNavOpen ? 'Tutup' : activeTabMeta?.short ?? 'Menu'}</span>
           </button>
-        {/* Speed Control */}
-        <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5">
-          {([1, 5, 10] as const).map(s => (
-            <button
-              key={s}
-              onClick={() => setSpeed(s)}
-              className={cn(
-                'px-2 py-1 rounded-md text-[11px] font-semibold transition-colors',
-                speed === s
-                  ? 'bg-teal-300 text-[#102C35]'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
-              )}
-            >
-              {s}×
-            </button>
-          ))}
-        </div>
-
         {/* Clock */}
         <div className="hidden flex-col items-end text-right leading-tight md:flex">
           <span className="text-[10px] font-medium text-slate-400">Jam kawasan</span>
