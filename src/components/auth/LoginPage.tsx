@@ -4,7 +4,6 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { useAppStore } from '../../store/appStore';
 import { USERS } from '../../constants';
-import { cn } from '../../utils/helpers';
 
 // Ringkasan fitur untuk panel kiri (ikon, judul, deskripsi).
 const FEATURES = [
@@ -53,14 +52,7 @@ export function LoginPage() {
     }
   };
 
-  // Tombol "Masuk cepat" langsung masuk; klik baris lain mengisi field akun demo.
-  const handleQuickLogin = (userId: string) => {
-    const user = USERS.find(u => u.u === userId);
-    if (user) {
-      loginAs({ role: user.role, name: user.name, u: user.u, ket: user.ket });
-    }
-  };
-
+  // Dropdown "Akun demo" hanya mengisi form; pengguna tetap menekan Masuk.
   const fillDemoAccount = (user: (typeof USERS)[number]) => {
     setUsername(user.u);
     setPassword('sier2026');
@@ -229,6 +221,25 @@ export function LoginPage() {
                   <span className="font-normal text-sier-gray">· sandi semua:</span>
                   <code className="px-1.5 py-0.5 bg-sier-dark text-sier-tealLight rounded font-mono text-[11px]">sier2026</code>
                 </div>
+                <div className="mb-3">
+                  <label htmlFor="lg-demo-account" className="block text-[11px] font-semibold text-sier-dark mb-1">
+                    Akun demo — pilih untuk mengisi otomatis, lalu tekan <b>Masuk</b>
+                  </label>
+                  <select
+                    id="lg-demo-account"
+                    defaultValue=""
+                    onChange={e => {
+                      const user = USERS.find(u => u.u === e.target.value);
+                      if (user) fillDemoAccount(user);
+                    }}
+                    className="w-full rounded-lg border border-sier-border bg-white px-2.5 py-2 text-xs text-sier-dark outline-none focus:border-sier-teal"
+                  >
+                    <option value="" disabled>Pilih akun demo…</option>
+                    {USERS.map(user => (
+                      <option key={user.u} value={user.u}>{user.name} ({user.u}) — {user.ket}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className="space-y-1">
                   {USERS.map(user => (
                     <div
@@ -240,19 +251,11 @@ export function LoginPage() {
                       <code className="font-mono text-[11px] text-sier-teal font-semibold w-[84px] sm:w-[96px] flex-shrink-0">{user.u}</code>
                       <span className="text-sier-dark font-medium flex-1 min-w-0 truncate hidden sm:block">{user.name}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-sier-gray/50 group-hover:text-sier-teal transition-colors hidden sm:block flex-shrink-0" />
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        className={cn('px-2.5 py-1 min-h-[26px] text-[11px]')}
-                        onClick={e => { e.stopPropagation(); handleQuickLogin(user.u); }}
-                      >
-                        Masuk
-                      </Button>
                     </div>
                   ))}
                 </div>
                 <p className="mt-2.5 text-[11px] text-sier-gray text-center">
-                  Klik baris untuk mengisi otomatis, atau tombol <b>Masuk</b> untuk langsung masuk.
+                  Klik baris atau pilih dari dropdown untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
                 </p>
               </div>
 

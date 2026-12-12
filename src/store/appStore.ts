@@ -572,8 +572,17 @@ export const useAppStore = create<AppState>()(
         get().notify(`✖ ${id} ditolak Command Center: ${r} · tugas dikembalikan ke PIC ${t.pic}`, 'error');
       },
       resetUtilityTasks: () => {
-        set({ utilityTasks: deriveUtilityTasks(), focusedTaskId: null });
-        get().notify('Demo tugas utilitas dikembalikan ke kondisi awal (semua Baru).', 'warning');
+        // Reset demo penuh: task utilitas + item kejadian lama ke seed SIER09
+        // (woSeq=1, jadi TG-001 lama hilang; K-02/K-03/K-05/K-07/K-09/K-12 kembali).
+        set({
+          utilityTasks: deriveUtilityTasks(),
+          focusedTaskId: null,
+          fixTargetId: null,
+          reviewTargetId: null,
+          woSeq: 1,
+          items: SIER09_INITIAL.map(x => ({ ...x, log: [...x.log] })) as SIERItem[],
+        });
+        get().notify('Demo dikembalikan ke kondisi awal (semua tugas Baru, TG-001 hilang).', 'warning');
       },
       utilityFocus: null,
       setUtilityFocus: (f) => set({ utilityFocus: f }),

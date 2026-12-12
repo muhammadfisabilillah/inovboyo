@@ -42,3 +42,28 @@ yang dipakai, nama/sektor tetap spreadsheet).
 5. **Skema SVG:** sengaja hanya diberi label "Skema arsip prototipe" dan
    tidak disinkronkan ke data task/utilitas (estimasi sinkronisasi penuh
    3–5 jam). Demo memakai peta riil.
+
+## Alur tugas TSK-* (sama dengan alur kejadian lama)
+
+Satu alur untuk semua aset: **Terdeteksi** ("Baru") → operator
+**Verifikasi** → **Ditugaskan** → PIC unit sendiri **Mulai penanganan** →
+PIC **kirim foto bukti** → **Menunggu verifikasi** → operator **Setujui**
+(Selesai, aset pulih) atau **Tolak dengan alasan** (kembali ke PIC).
+Operator tidak bisa menyelesaikan task sendiri; PIC hanya task unitnya
+(Teknik/Keamanan). Badge "N tugas aktif" dan panel "Kendala aktif" di peta
+**hanya menghitung task TSK-***, bukan kejadian SIER09 lama.
+
+Urutan ganti akun saat demo (password semua `sier2026`; dropdown "Akun demo"
+di layar login mengisi otomatis, lalu tetap klik **Masuk**):
+operator verifikasi → keluar → PIC unit mulai + kirim foto → keluar →
+operator tinjau foto & setujui/tolak.
+
+## Duplikasi seed SIER09 lama vs task TSK-* baru
+
+Item seed lama (`K-02` Pompa, `K-03`/`K-09` PJU, `K-05` IPAL, `K-12` CCTV)
+memang mengulang tema yang sama dengan titik utilitas baru (AIR-02, PJU-02,
+IPAL-02, CCTV-03) — datanya sendiri (identik dengan baris K-01..K-12 di CSV
+dosen) sehingga dipertahankan apa adanya di Daftar Kendala lama; cerita
+demo tetap pada alur TSK-*. **Reset demo** mengembalikan item kejadian ke
+seed SIER09 dan `woSeq=1` (task TG-001 lama hilang), sekaligus semua TSK-*
+kembali Baru.
