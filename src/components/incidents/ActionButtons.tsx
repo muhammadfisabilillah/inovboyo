@@ -55,22 +55,25 @@ export function TaskActionButtons({ task, size = 'sm' }: { task: UtilityTask; si
   const role = user?.role || '';
 
   if (task.status === 'Baru') {
+    const can = role === 'op';
     return (
-      <Button size={size} variant={role === 'op' ? 'primary' : 'secondary'} onClick={() => verifyUtilityTask(task.id)}>
+      <Button size={size} variant={can ? 'primary' : 'secondary'} disabled={!can} title={can ? undefined : 'Hanya Operator yang dapat memverifikasi'} onClick={() => verifyUtilityTask(task.id)}>
         Verifikasi
       </Button>
     );
   }
   if (task.status === 'Ditugaskan') {
+    const can = role === task.pic;
     return (
-      <Button size={size} variant={role === task.pic ? 'primary' : 'secondary'} onClick={() => startUtilityTask(task.id)}>
+      <Button size={size} variant={can ? 'primary' : 'secondary'} disabled={!can} title={can ? undefined : `Hanya PIC ${task.pic} yang dapat memulai`} onClick={() => startUtilityTask(task.id)}>
         Mulai penanganan
       </Button>
     );
   }
   if (task.status === 'Dalam penanganan') {
+    const can = role === task.pic;
     return (
-      <Button size={size} variant="primary" onClick={() => openFix(task.id)}>
+      <Button size={size} variant={can ? 'primary' : 'secondary'} disabled={!can} title={can ? undefined : `Hanya PIC ${task.pic} yang dapat mengirim foto`} onClick={() => openFix(task.id)}>
         {task.rejects ? 'Kirim ulang foto' : 'Unggah foto perbaikan'}
       </Button>
     );
