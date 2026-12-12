@@ -208,7 +208,7 @@ function SummaryCard() {
   return (
     <div className="grid grid-cols-3 gap-2 p-3">
       <MiniMetric label="Tugas aktif" value={String(tugasAktif)} tone={tugasAktif ? 'amber' : 'green'} />
-      <MiniMetric label="Aset bermasalah" value={String(asetBermasalah)} tone={asetBermasalah ? 'amber' : 'green'} />
+      <MiniMetric label="Titik bermasalah" value={`${asetBermasalah} dari ${ALL_MAP_POINTS.length} titik`} tone={asetBermasalah ? 'amber' : 'green'} />
       <MiniMetric label="Data >15 mnt" value={String(stale)} tone={stale ? 'amber' : 'green'} />
     </div>
   );

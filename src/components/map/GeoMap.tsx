@@ -491,7 +491,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       {/* Info usia data (sama semantik dengan peta skematik) */}
       <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-lg bg-white/92 px-3 py-2 text-right shadow-md">
         <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Peta satelit</p>
-        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {openTasks.length} tugas aktif</p>
+        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset SIER09 · {openTasks.length} tugas aktif</p>
         {routeSrc === 'perkiraan' && (
           <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">Rute perkiraan — jalan tidak tersambung</p>
         )}

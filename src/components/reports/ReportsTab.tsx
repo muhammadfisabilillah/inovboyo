@@ -94,7 +94,7 @@ export function ReportsTab() {
   };
 
   const metrics = [
-    { label: 'Titik bermasalah', value: `${faultyCount}/${ALL_MAP_POINTS.length}`, note: `${effCounts.Gangguan ?? 0} gangguan · ${effCounts.Padam ?? 0} padam · ${effCounts.Offline ?? 0} offline`, icon: AlertTriangle, tone: faultyCount ? 'amber' : 'green' },
+    { label: 'Titik bermasalah', value: `${faultyCount} dari ${ALL_MAP_POINTS.length} titik`, note: `${effCounts.Gangguan ?? 0} gangguan · ${effCounts.Padam ?? 0} padam · ${effCounts.Offline ?? 0} offline`, icon: AlertTriangle, tone: faultyCount ? 'amber' : 'green' },
     { label: 'Tugas aktif', value: `${openTasks.length}/${utilityTasks.length}`, note: `Teknik ${openTasks.filter(t => t.pic === 'Teknik').length} · Keamanan ${openTasks.filter(t => t.pic === 'Keamanan').length}`, icon: ClipboardCheck, tone: openTasks.length ? 'amber' : 'green' },
     { label: 'Tugas selesai', value: String(doneTasks.length), note: 'Foto bukti: placeholder dummy', icon: CheckCircle2, tone: 'green' },
     { label: 'Data diperbarui', value: `${staleCount}/${fresh.length}`, note: `lebih dari 15 mnt: ${staleCount}, terlama ${oldestFresh.id} ${oldestFresh.ageMin} mnt`, icon: Timer, tone: staleCount ? 'amber' : 'green' },
