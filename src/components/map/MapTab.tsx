@@ -239,6 +239,8 @@ function RailTasksList() {
   const open = utilityTasks.filter(t => t.status !== 'Selesai');
   if (!open.length) return <p className="px-4 py-4 text-xs text-slate-500">Semua tugas selesai.</p>;
   return (
+    <>
+    <p className="border-b border-slate-100 px-4 py-2 text-[11px] text-slate-500">Setiap baris = satu masalah. Klik Tindak lanjut untuk memprosesnya.</p>
     <ul className="divide-y divide-slate-100">
       {open.map(t => {
         const myTurn = isMyTurn(t, role);
@@ -273,6 +275,7 @@ function RailTasksList() {
         );
       })}
     </ul>
+    </>
   );
 }
 

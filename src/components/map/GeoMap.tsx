@@ -510,6 +510,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-600">Kendala aktif ({openTasks.length})</span>
           <span className="text-xs text-slate-400" aria-hidden="true">{panelOpen ? '▾' : '▸'}</span>
         </button>
+        {panelOpen && <p className="px-3 pb-1 text-[10px] text-slate-400">Setiap baris = satu masalah. Klik Tindak lanjut untuk memprosesnya.</p>}
         {panelOpen && (openTasks.length === 0 ? (
           <p className="px-3 pb-2 text-[11px] text-slate-500">Semua tugas selesai</p>
         ) : (
