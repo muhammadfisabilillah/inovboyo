@@ -76,5 +76,33 @@ kembali Baru — teks task diregenerasi dari label sumber terbaru.
   Migrasi persist v2 membersihkan teks task lama di browser.
 - Tag **`demo-sier-14dec`** = demo Fase 5 di master (fallback aman,
   tidak pernah dipindah). Tag **`demo-sier-14dec-v2`** = branch
-  `feat/csv-utility-values` termasuk rename ini. Master tidak di-merge
-  dari branch ini tanpa keputusan go/no-go terpisah.
+  `feat/csv-utility-values` termasuk rename ini. Tag
+  **`demo-sier-14dec-v3`** = branch `ui/layout` (header/rail baru).
+  Master tidak di-merge dari branch mana pun tanpa keputusan go/no-go
+  terpisah. Istilah "SIER09" hanya dipakai di dokumen ini; di aplikasi
+  dipakai kata netral ("aset" untuk 12 aset seed, "titik" untuk titik peta).
+
+## Walkthrough demo ±5 menit (layout baru)
+
+Persiapan Senin (urutan): 1) tab **Tugas PIC** → **Reset demo**;
+2) cek popover **Simulasi** di header — speed harus **1×**;
+3) buka **Peta riil** sekali agar tile satelit termuat.
+
+1. LoginPage: dropdown **Akun demo → Operator** → **Masuk**.
+   Header: 5 tab utama terlihat; "Header sekarang ringkas, semua yang
+   dipakai demo cukup satu klik."
+2. **Peta riil**: toggle **Label** mati/nyala; klik baris panel
+   **Kendala aktif** (buka dulu judulnya) → peta menuju marker.
+   "Marker bermasalah kini mudah ditemukan."
+3. **Daftar Kendala**: filter Air/Listrik — meter UA/UL per industri.
+4. Tab **Industri & Kontrak**: Dummy E–H + masa kontrak.
+5. **Tugas PIC** (operator): **Verifikasi** TSK-IPAL-02.
+6. **Keluar** (header kanan) → Akun demo **PIC Keamanan** → **Masuk**:
+   Mulai penanganan → Unggah foto → Kirim. Marker IPAL **belum** pulih.
+7. **Keluar** → **Operator**: Tinjau foto → Setujui. Label hilang,
+   badge turun, IPAL "Pulih".
+8. **Laporan**: statistik "12 dari 33 titik", seksi verifikasi/disutujui
+   terisi foto asli. Terakhir **Reset demo** (waktu kembali 07:00, 1×).
+
+Catatan navigasi: tab CCTV/Deteksi AI/Arsitektur ada di menu **Lainnya**;
+kecepatan jam ada di popover **Simulasi**; Keluar selalu terlihat di header.
