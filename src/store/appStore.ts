@@ -612,7 +612,7 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         user: state.user,
         isLoggedIn: state.isLoggedIn,
-        speed: state.speed,
+        // speed sengaja TIDAK dipersist: muat ulang selalu mulai 1× (demo tenang).
         autoSensor: state.autoSensor,
         routeFrom: state.routeFrom,
         routeTo: state.routeTo,
