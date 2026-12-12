@@ -30,7 +30,7 @@ export function AssetDetailPanel() {
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">Detail aset</p>
             <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-900">{item.jenis}{item.nama ? ' · ' + item.nama : ''}</h3>
-            <p className="text-[11px] text-slate-500">Sumber: data dummy SIER09 · PIC {item.pic}</p>
+            <p className="text-[11px] text-slate-500">Sumber: data dummy · PIC {item.pic}</p>
           </div>
           <Badge variant={getFlowBadgeClass(item.flow) as any}>{item.flow}</Badge>
         </div>

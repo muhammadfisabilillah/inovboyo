@@ -56,7 +56,7 @@ export default function App() {
       
       {/* Dummy Data Banner */}
       <div className="bg-[#FFF3BF] border-b border-[#FFE8A3] px-5 py-1.5 text-center text-xs font-semibold text-[#5C3C00]">
-        DATA DUMMY/ILUSTRASI · status awal aset dari data dummy Inovboyo (SIER09); banjir, kebakaran, kecelakaan dan kemacetan adalah kejadian simulasi, bukan kondisi sebenarnya.
+        DATA DUMMY/ILUSTRASI · status awal aset dari data dummy Inovboyo; banjir, kebakaran, kecelakaan dan kemacetan adalah kejadian simulasi, bukan kondisi sebenarnya.
       </div>
 
       <main className="flex-1 w-full max-w-[1560px] mx-auto px-5 py-4 overflow-x-hidden">

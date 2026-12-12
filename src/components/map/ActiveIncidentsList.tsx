@@ -90,7 +90,7 @@ export function ActiveIncidentsList({ onSelectIncident }: { onSelectIncident?: (
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-rose-600" />
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Insiden &amp; aset SIER09 lama</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Insiden &amp; aset lama</h2>
             <p className="text-[11px] text-slate-500">Data arsip simulasi lama — Reset demo mengembalikan seed ini</p>
           </div>
         </div>

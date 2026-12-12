@@ -246,11 +246,11 @@ export const SCENARIOS: Record<string, ScenarioConfig> = {
 };
 
 export const CAMERA_FEEDS: CameraFeed[] = [
-  { id: 'CAM-K06', name: 'CCTV K-06 · Simpang Jl. 2', sub: 'Normal (SIER09)', scene: 'junction', inc: 'kecelakaan' },
+  { id: 'CAM-K06', name: 'CCTV K-06 · Simpang Jl. 2', sub: 'Normal', scene: 'junction', inc: 'kecelakaan' },
   { id: 'CAM-K11', name: 'CCTV-IR baru · Jalan 1 dekat K-11', sub: 'Usulan · deteksi genangan', scene: 'road', inc: 'banjir' },
   { id: 'CAM-UT', name: 'CCTV-IR baru · Jalan utama (Jl. 1–Jl. 2)', sub: 'Usulan · deteksi kemacetan', scene: 'road', inc: 'kemacetan' },
   { id: 'CAM-K08', name: 'Kamera termal baru · Kavling K-08', sub: 'Usulan upgrade', scene: 'building', inc: 'kebakaran' },
-  { id: 'CAM-K12', name: 'CCTV K-12 · Simpang Jl. 3', sub: 'Gangguan (SIER09)', scene: 'junction', asset: 'K-12' },
+  { id: 'CAM-K12', name: 'CCTV K-12 · Simpang Jl. 3', sub: 'Gangguan', scene: 'junction', asset: 'K-12' },
   { id: 'CAM-GT', name: 'CCTV Gerbang utama', sub: 'Normal', scene: 'gate' },
   { id: 'DC-TEK', name: 'Dashcam Mobil Teknik', sub: 'Kendaraan PIC Teknik', scene: 'dash', inc: 'banjir', dash: true },
   { id: 'DC-KMN', name: 'Dashcam Patroli Keamanan', sub: 'Kendaraan PIC Keamanan', scene: 'dash', dash: true },
