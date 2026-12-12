@@ -68,6 +68,8 @@ export function LoginPage() {
           style={{ backgroundImage: 'linear-gradient(rgba(32,201,151,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(32,201,151,.09) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
         <div className="absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(32,201,151,.22), transparent 65%)' }} />
+        <div className="absolute -bottom-40 -right-24 w-[380px] h-[380px] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(32,201,151,.16), transparent 65%)' }} />
         <div className="absolute bottom-0 right-0 w-[380px] h-[380px] rounded-full pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(11,110,120,.35), transparent 70%)' }} />
 
@@ -114,7 +116,7 @@ export function LoginPage() {
         <div className="relative max-w-xl w-full mx-auto lg:mx-0 mt-10">
           <div className="grid grid-cols-3 gap-3">
             {STATS.map(s => (
-              <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 transition hover:border-teal-200/30 hover:bg-white/[0.08]">
                 <b className="block text-xl font-extrabold text-sier-tealLight">{s.value}</b>
                 <span className="text-[11px] text-[#8CA9B0]">{s.label}</span>
               </div>
@@ -139,8 +141,9 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-sier-border/70 shadow-[0_18px_50px_-18px_rgba(11,47,54,0.28)]">
-            <div className="px-7 pt-7 pb-5 border-b border-sier-border/70">
+          <div className="bg-white rounded-2xl border border-sier-border/70 shadow-[0_24px_60px_-18px_rgba(11,47,54,0.35)] overflow-hidden">
+            <div className="h-1.5 bg-gradient-to-r from-teal-300 via-emerald-300 to-sier-teal" aria-hidden="true" />
+            <div className="px-7 pt-6 pb-5 border-b border-sier-border/70">
               <h2 className="text-xl font-bold text-sier-dark tracking-tight">Masuk ke DASHCAM</h2>
               <p className="text-sm text-sier-gray mt-1">
                 Gunakan akun sesuai peran Anda. Hak akses mengikuti peran.
