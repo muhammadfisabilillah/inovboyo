@@ -66,7 +66,8 @@ const utilityPopup = (p: UtilityPoint, tasks: UtilityTask[]) => {
   const status = effectiveStatus(p, tasks);
   const color = UTILITY_STATUS_COLOR[status];
   const taskId = taskIdForPoint(p, tasks);
-  const taskStatus: TaskStatus | undefined = tasks.find(t => t.id === taskId)?.status;
+  const taskStatusRaw: TaskStatus | undefined = tasks.find(t => t.id === taskId)?.status;
+  const taskStatus = taskStatusRaw === 'Baru' ? 'Terdeteksi' : taskStatusRaw;
   const rows = p.metrics
     .map(([k, v]) => `<tr><td style="padding:1px 8px 1px 0;color:#64748b">${k}</td><td style="font-weight:600;color:#0f172a">${v}</td></tr>`)
     .join('');
@@ -523,7 +524,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
                   <span className="font-bold text-slate-800">{t.id}</span>
                   <span className="text-slate-500">{t.type}</span>
                   <span className="text-slate-500">PIC {t.pic}</span>
-                  <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status}</span>
+                  <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status === 'Baru' ? 'Terdeteksi' : t.status}</span>
                 </button>
               </li>
             ))}

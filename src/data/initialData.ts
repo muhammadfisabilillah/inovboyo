@@ -194,7 +194,7 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
     lines.push('   Tidak ada tugas.');
   } else {
     sorted.forEach((t, i) => {
-      lines.push(`   ${i + 1}) ${t.id} · ${t.type} · ${t.description} · keparahan ${t.severity} · status ${t.status} · PIC ${t.pic}`);
+      lines.push(`   ${i + 1}) ${t.id} · ${t.type} · ${t.description} · keparahan ${t.severity} · status ${t.status === 'Baru' ? 'Terdeteksi' : t.status} · PIC ${t.pic}`);
       lines.push(`      Terdeteksi ${fmt(t.createdAt)} · ditugaskan ${fmt(t.assignedAt)} · dikerjakan ${fmt(t.startedAt)} · selesai ${fmt(t.doneAt)}`);
     });
   }

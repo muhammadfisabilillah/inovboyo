@@ -29,7 +29,7 @@ function reportRows(snapshot: ReportSnapshot) {
       kendala: t.description,
       lokasi: t.sourceLabel,
       severity: t.severity,
-      flow: t.status,
+      flow: t.status === 'Baru' ? 'Terdeteksi' : t.status,
       pic: t.pic,
       detected: fmt(t.createdAt),
       assigned: fmt(t.assignedAt),
