@@ -43,15 +43,15 @@ export function TasksTab() {
 
   return (
     <div className="mx-auto max-w-[1480px] space-y-5 pb-8">
-      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-6 text-white shadow-sm sm:px-8">
+      <section className="relative overflow-hidden rounded-2xl bg-[#102C35] px-6 py-5 text-white shadow-sm sm:px-8">
         <div className="pointer-events-none absolute -right-14 -top-20 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/20 bg-teal-100/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-100">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-teal-100">
               <ClipboardCheck className="h-3.5 w-3.5" /> Pelaksanaan lapangan
-            </div>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Tugas PIC</h1>
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Tugas PIC</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
               {isPic
                 ? `Masuk sebagai ${user?.name}: tugas unit ${user?.role}. Mulai penanganan saat tiba, lalu kirim foto bukti untuk diverifikasi Command Center.`
