@@ -36,6 +36,12 @@ export const TENANT_SEED: Tenant[] = [
   { id: 'T-10', nama: 'PT Logistik Rungkut Sentosa', bidang: 'Gudang & logistik', produk: 'Jasa pergudangan dan distribusi', asal: 'PMDN', kavling: 'K-10', luasLahan: 10400, luasGedung: 6200, karyawan: 190, pic: 'Rina Marlina', telp: '0812-3456-7810', kontrakMulai: '2022-02-01', kontrakAkhir: '2032-01-31', status: 'Aktif' },
   { id: 'T-11', nama: 'PT Mebel Kriya Nusantara', bidang: 'Furnitur', produk: 'Meja, lemari, kursi (ekspor)', asal: 'PMDN', kavling: 'K-11', luasLahan: 6100, luasGedung: 3400, karyawan: 160, pic: 'Joko Susilo', telp: '0812-3456-7811', kontrakMulai: '2023-09-01', kontrakAkhir: '2028-08-31', status: 'Aktif' },
   { id: 'T-12', nama: 'PT Farmasi Medika Utama', bidang: 'Farmasi', produk: 'Obat generik, suplemen, alat kesehatan', asal: 'PMA', kavling: 'K-12', luasLahan: 7900, luasGedung: 4400, karyawan: 330, pic: 'Teguh Prakoso', telp: '0812-3456-7812', kontrakMulai: '2018-10-01', kontrakAkhir: '2028-09-30', status: 'Aktif' },
+  // Dummy tambahan dari CSV dosen (IND-05..08 terhubung K-13..K-16) — nama & sektor dari CSV,
+  // tanggal kontrak/luas/PIC dummy, ditandai "Dummy" agar tidak dikira data asli.
+  { id: 'T-13', nama: 'Industri Dummy E', bidang: 'Plastik', produk: 'Dummy — sektor Plastik', asal: 'PMDN', kavling: 'K-13', luasLahan: 7000, luasGedung: 3800, karyawan: 210, pic: 'PIC Dummy E', telp: '0812-3456-0000', kontrakMulai: '2020-01-01', kontrakAkhir: '2032-12-31', status: 'Aktif' },
+  { id: 'T-14', nama: 'Industri Dummy F', bidang: 'Farmasi', produk: 'Dummy — sektor Farmasi', asal: 'PMDN', kavling: 'K-14', luasLahan: 6500, luasGedung: 3600, karyawan: 180, pic: 'PIC Dummy F', telp: '0812-3456-0000', kontrakMulai: '2019-06-01', kontrakAkhir: '2030-05-31', status: 'Aktif' },
+  { id: 'T-15', nama: 'Industri Dummy G', bidang: 'Kemasan Kertas', produk: 'Dummy — sektor Kemasan Kertas', asal: 'PMDN', kavling: 'K-15', luasLahan: 8000, luasGedung: 4100, karyawan: 240, pic: 'PIC Dummy G', telp: '0812-3456-0000', kontrakMulai: '2021-03-01', kontrakAkhir: '2035-02-28', status: 'Aktif' },
+  { id: 'T-16', nama: 'Industri Dummy H', bidang: 'Otomotif', produk: 'Dummy — sektor Otomotif', asal: 'PMDN', kavling: 'K-16', luasLahan: 7200, luasGedung: 3900, karyawan: 260, pic: 'PIC Dummy H', telp: '0812-3456-0000', kontrakMulai: '2018-09-01', kontrakAkhir: '2028-08-31', status: 'Aktif' },
 ];
 
 export const TENANT_OPTIONS = TENANT_SEED.map(t => t.nama);

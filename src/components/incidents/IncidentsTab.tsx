@@ -6,6 +6,7 @@ import { getFlowBadgeClass, getSeverityColor, formatPercent, getStatusColor, for
 import { JENIS_FILTER, FLOW_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
 import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus, type UtilityTask } from '../../data/utilities';
+import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import type { SIERItem } from '../../types';
 import { ActionButtons } from './ActionButtons';
 
@@ -36,7 +37,26 @@ function buildUtilityRows(tasks: UtilityTask[]): UtilRow[] {
     tasks.some(t => t.sourceKind === 'industry' && t.industryId === iid && t.type === jenis && t.status === 'Selesai');
 
   const industryRows = INDUSTRY_UTILITIES.flatMap(c => {
+    const kav = c.industry.metrics[0]?.[1] ?? '';
     const mk = (jenis: 'Air' | 'Listrik', pt: (typeof c)['water'], distM: number): UtilRow => {
+      // Industri bermeter CSV: nilai bar/V + ID meter dari meterReadings.
+      const meter = meterReading(kav, jenis);
+      if (meter) {
+        const recovered = industryDone(c.industry.id, jenis);
+        const status = recovered ? 'Normal' : meter.status;
+        const label = jenis === 'Air' ? 'Tekanan' : 'Tegangan';
+        return {
+          rowKind: 'util',
+          id: `${c.industry.id}-${jenis === 'Air' ? 'AIR' : 'LST'}`,
+          lokTitle: c.industry.label,
+          lokSub: `Industri · ${meter.industriCsvId}`,
+          jenis,
+          status,
+          kendala: `${meter.id} · ${label} ${formatMeterNilai(meter)} · ${meter.menitSejakPembaruan} mnt lalu${recovered && meter.status !== 'Normal' ? ' · pulih' : ''}`,
+          sevLabel: sevFromStatus(status),
+          pic: 'Teknik',
+        };
+      }
       const recovered = industryDone(c.industry.id, jenis) || pointDone(pt.id);
       const status = recovered ? 'Normal' : pt.status;
       const base = `${pt.label} · ${keyMetric(pt)} · ${distM} m`;

@@ -4,6 +4,7 @@
 // Dipakai lagi di Fase 3 (daftar kendala) & Fase 4 (alur tugas per PIC).
 import { MAP_NODE_COORDS } from '../utils/mapGeo';
 import { TENANT_SEED } from './tenants';
+import { hasMeterPair, meterReading, worstMeterStatus } from './meterReadings';
 
 export type UtilityStatus = 'Normal' | 'Waspada' | 'Gangguan' | 'Padam' | 'Offline';
 
@@ -56,6 +57,12 @@ const TENANT_ANCHORS: Record<string, { anchor: keyof typeof MAP_NODE_COORDS; e: 
   'K-10': { anchor: 'T10', e: 20, n: -16 },
   'K-11': { anchor: 'T11', e: 24, n: -14 },
   'K-12': { anchor: 'S3', e: 20, n: 18 },
+  // K-13..K-16 dummy CSV: anchor marker terverifikasi (bukan koordinat CSV),
+  // offset dipilih ≥30 m dari titik lain — diverifikasi ulang di Checkpoint A.
+  'K-13': { anchor: 'N3', e: -30, n: 0 },
+  'K-14': { anchor: 'N4', e: 28, n: -18 },
+  'K-15': { anchor: 'A4', e: 26, n: 16 },
+  'K-16': { anchor: 'S4', e: -26, n: -18 },
 };
 
 // Kavling yang ditandai "segera berakhir" (demo isi bermasalah).
@@ -360,8 +367,14 @@ export function deriveUtilityTasks(): UtilityTask[] {
 }
 
 // Status efektif sebuah titik setelah task ditangani: Selesai -> Normal (pulih).
+// Industri bermeter CSV: status = terburuk UA/UL (aturan CSV), kecuali sisi
+// yang task meternya sudah Selesai (dinormalkan per jenis).
 export function effectiveStatus(p: UtilityPoint, tasks: UtilityTask[]): UtilityStatus {
   if (p.layer === 'Bangunan') {
+    const kav = kavlingOf(p);
+    if (hasMeterPair(kav)) {
+      return worstMeterStatus(meterEffectiveStatus(p, 'Air', tasks), meterEffectiveStatus(p, 'Listrik', tasks));
+    }
     const open = tasks.find(t => t.sourceKind === 'industry' && t.industryId === p.id && t.status !== 'Selesai');
     return open ? open.faultStatus : 'Normal';
   }
@@ -369,6 +382,24 @@ export function effectiveStatus(p: UtilityPoint, tasks: UtilityTask[]): UtilityS
   if (t) return t.status === 'Selesai' ? 'Normal' : t.faultStatus;
   return p.status;
 }
+
+// Kavling sebuah titik industri (metrik pertama INDUSTRY_POINTS).
+export const kavlingOf = (p: UtilityPoint): string => p.metrics[0]?.[1] ?? '';
+
+// Status efektif satu sisi meter (Air/Listrik) sebuah industri.
+export function meterEffectiveStatus(industry: UtilityPoint, jenis: 'Air' | 'Listrik', tasks: UtilityTask[]): UtilityStatus {
+  const m = meterReading(kavlingOf(industry), jenis);
+  if (!m) return 'Normal';
+  const done = tasks.some(t => t.sourceKind === 'industry' && t.industryId === industry.id && t.type === jenis && t.status === 'Selesai');
+  return done ? 'Normal' : m.status;
+}
+
+// Industri turunan (tanpa meter CSV) yang dilayani titik utilitas tertentu —
+// dipakai teks popup AIR-02 agar hanya industri terdampak nyata yang disebut.
+export const industriServedByPoint = (pointId: string): UtilityPoint[] =>
+  INDUSTRY_UTILITIES
+    .filter(c => (c.water.id === pointId || c.power.id === pointId) && !hasMeterPair(kavlingOf(c.industry)))
+    .map(c => c.industry);
 
 // Task terkait sebuah titik (untuk tombol "Lihat tugas" di popup peta).
 export function taskIdForPoint(p: UtilityPoint, tasks: UtilityTask[]): string | undefined {
