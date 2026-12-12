@@ -36,7 +36,11 @@ function reportRows(snapshot: ReportSnapshot) {
       repair: fmt(t.startedAt),
       done: fmt(t.doneAt),
       updated: pt ? fmt(time - utilityAgeMin(pt)) : fmt(time),
-      note: t.status === 'Selesai' ? 'Foto bukti: placeholder dummy' : '',
+      note: t.status === 'Selesai'
+        ? (t.photo ? 'Foto terlampir di aplikasi' : 'Foto bukti: placeholder dummy')
+        : t.status === 'Menunggu verifikasi'
+          ? 'Foto terkirim — menunggu verifikasi'
+          : '',
     };
   });
 }

@@ -218,11 +218,14 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
 
   lines.push('');
   lines.push('5. MENUNGGU VERIFIKASI COMMAND CENTER');
-  lines.push('   Tidak ada antrean — alur tugas utilitas langsung Selesai (tanpa tahap verifikasi foto).');
+  const waiting = tasks.filter(t => t.status === 'Menunggu verifikasi');
+  lines.push(waiting.length
+    ? waiting.map(t => `   ${t.id} · ${t.sourceLabel} · foto oleh ${t.by || '-'} ${fmt(t.submitAt)} · PIC ${t.pic}${t.note ? ' · ' + t.note : ''}`).join('\n')
+    : '   Tidak ada antrean — alur tugas utilitas langsung Selesai (tanpa tahap verifikasi foto).');
 
   lines.push('');
-  lines.push('6. PERBAIKAN SELESAI (FOTO BUKTI DUMMY)');
-  lines.push(doneTasks.length ? doneTasks.map(t => `   ${t.id} · ${t.sourceLabel} · selesai ${fmt(t.doneAt)} · PIC ${t.pic} · foto bukti: [placeholder dummy]`).join('\n') : '   Belum ada tugas selesai.');
+  lines.push('6. PERBAIKAN SELESAI (FOTO BUKTI)');
+  lines.push(doneTasks.length ? doneTasks.map(t => `   ${t.id} · ${t.sourceLabel} · selesai ${fmt(t.doneAt)} · PIC ${t.pic} · ${t.photo ? `foto terlampir (oleh ${t.by || '-'} ${fmt(t.submitAt)})` : 'foto bukti: [placeholder dummy]'}`).join('\n') : '   Belum ada tugas selesai.');
 
   return lines.join('\n');
 }

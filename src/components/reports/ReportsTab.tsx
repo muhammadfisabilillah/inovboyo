@@ -38,6 +38,7 @@ export function ReportsTab() {
   const faultyCount = (effCounts.Gangguan ?? 0) + (effCounts.Padam ?? 0) + (effCounts.Offline ?? 0);
   const openTasks = utilityTasks.filter(t => t.status !== 'Selesai');
   const doneTasks = utilityTasks.filter(t => t.status === 'Selesai');
+  const waitingTasks = utilityTasks.filter(t => t.status === 'Menunggu verifikasi');
   const fresh = freshnessRecords();
   const staleCount = fresh.filter(r => r.ageMin > 15).length;
   const oldestFresh = fresh.reduce((m, r) => (r.ageMin > m.ageMin ? r : m), fresh[0]);
@@ -148,6 +149,54 @@ export function ReportsTab() {
           })}
         </div>
       </section>
+
+      {(waitingTasks.length > 0 || doneTasks.length > 0) && (
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <article className="overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+            <div className="border-b border-violet-100 bg-violet-50/60 px-5 py-3">
+              <h2 className="text-sm font-semibold text-slate-900">Menunggu verifikasi ({waitingTasks.length})</h2>
+              <p className="text-[11px] text-slate-500">Foto bukti dari PIC, menunggu persetujuan operator</p>
+            </div>
+            <div className="space-y-2 p-4">
+              {waitingTasks.length === 0 ? (
+                <p className="py-3 text-center text-xs text-slate-500">Tidak ada foto yang menunggu.</p>
+              ) : waitingTasks.map(t => (
+                <div key={t.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-2">
+                  {t.photo
+                    ? <img src={t.photo} alt={`Foto bukti ${t.id}`} className="h-12 w-16 rounded object-cover" />
+                    : <span className="flex h-12 w-16 items-center justify-center rounded bg-slate-100 text-[9px] font-semibold text-slate-400">FOTO DUMMY</span>}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-800">{t.id} · {t.sourceLabel}</p>
+                    <p className="text-[11px] text-slate-500">oleh {t.by || '-'} · {formatTime(t.submitAt ?? 0)} · PIC {t.pic}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+            <div className="border-b border-emerald-100 bg-emerald-50/60 px-5 py-3">
+              <h2 className="text-sm font-semibold text-slate-900">Perbaikan disetujui ({doneTasks.length})</h2>
+              <p className="text-[11px] text-slate-500">Selesai setelah operator menyetujui foto bukti</p>
+            </div>
+            <div className="space-y-2 p-4">
+              {doneTasks.length === 0 ? (
+                <p className="py-3 text-center text-xs text-slate-500">Belum ada perbaikan yang disetujui.</p>
+              ) : doneTasks.map(t => (
+                <div key={t.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-2">
+                  {t.photo
+                    ? <img src={t.photo} alt={`Foto bukti ${t.id}`} className="h-12 w-16 rounded object-cover" />
+                    : <span className="flex h-12 w-16 items-center justify-center rounded bg-slate-100 text-[9px] font-semibold text-slate-400">FOTO DUMMY</span>}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-800">{t.id} · {t.sourceLabel}</p>
+                    <p className="text-[11px] text-slate-500">oleh {t.by || '-'} · disetujui {t.approvedBy || '-'} {formatTime(t.closedAt ?? t.doneAt ?? 0)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+        </section>
+      )}
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,0.8fr)]">
         <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
