@@ -152,7 +152,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   const layerRef = useRef<L.LayerGroup | null>(null);
   const debugRef = useRef<L.LayerGroup | null>(null);
   const labelRef = useRef<L.LayerGroup | null>(null);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
   const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
   const utilityMarkerRefs = useRef<Record<string, L.Marker>>({});
   const utilityTasks = useAppStore(s => s.utilityTasks);
