@@ -59,7 +59,7 @@ const TENANT_ANCHORS: Record<string, { anchor: keyof typeof MAP_NODE_COORDS; e: 
   'K-12': { anchor: 'S3', e: 20, n: 18 },
   // K-13..K-16 dummy CSV: anchor marker terverifikasi (bukan koordinat CSV),
   // offset dipilih ≥30 m dari titik lain — diverifikasi ulang di Checkpoint A.
-  'K-13': { anchor: 'N3', e: -30, n: 0 },
+  'K-13': { anchor: 'N3', e: -30, n: 34 },
   'K-14': { anchor: 'N4', e: 28, n: -18 },
   'K-15': { anchor: 'A4', e: 26, n: 16 },
   'K-16': { anchor: 'S4', e: -26, n: -18 },

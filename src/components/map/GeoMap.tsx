@@ -6,7 +6,8 @@ import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, kavlingOf, meterEffectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import { useAppStore } from '../../store/appStore';
 import type { SIERItem } from '../../types';
 import { useState } from 'react';
@@ -50,6 +51,27 @@ const utilityPopup = (p: UtilityPoint, tasks: UtilityTask[]) => {
     ? `<button type="button" data-task-id="${taskId}" style="margin-top:6px;padding:4px 10px;border:0;border-radius:6px;background:#0B6E78;color:#fff;font:600 11px system-ui,sans-serif;cursor:pointer">Lihat tugas</button>` +
       `<span style="margin-left:6px;font-size:10px;color:#475569">${taskId} · ${taskStatus}</span>`
     : '';
+  // Industri bermeter CSV: tampilkan ID CSV + nilai meter per sisi.
+  let meterHtml = '';
+  if (p.layer === 'Bangunan') {
+    const kav = kavlingOf(p);
+    const ma = meterReading(kav, 'Air');
+    const ml = meterReading(kav, 'Listrik');
+    if (ma && ml) {
+      meterHtml =
+        `<div style="margin-top:5px;border-top:1px solid #e2e8f0;padding-top:4px;font-size:11px">` +
+        `<div><b>${ma.industriCsvId}</b> · ${ma.id} Tekanan ${formatMeterNilai(ma)} · ${meterEffectiveStatus(p, 'Air', tasks)} · ${ma.menitSejakPembaruan} mnt lalu</div>` +
+        `<div>${ml.id} Tegangan ${formatMeterNilai(ml)} · ${meterEffectiveStatus(p, 'Listrik', tasks)} · ${ml.menitSejakPembaruan} mnt lalu</div>` +
+        `</div>`;
+    }
+  }
+  // AIR-02: sebut hanya industri terdampak TANPA meter CSV (K-09, K-10, K-12).
+  if (p.id === 'AIR-02') {
+    const affected = industriServedByPoint(p.id);
+    if (affected.length) {
+      meterHtml += `<div style="margin-top:5px;border-top:1px solid #e2e8f0;padding-top:4px;font-size:11px">Industri terdampak: ${affected.map(x => x.label).join('; ')}</div>`;
+    }
+  }
   return (
     `<div style="min-width:190px;font:12px/1.4 system-ui,sans-serif">` +
     `<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${meta.color}">${meta.label}</div>` +
@@ -57,6 +79,7 @@ const utilityPopup = (p: UtilityPoint, tasks: UtilityTask[]) => {
     `<div style="margin-bottom:4px"><span style="display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:700;color:#fff;background:${color}">${status}</span>` +
     `<span style="margin-left:6px;font-size:10px;color:#475569">PIC ${p.pic}</span></div>` +
     `<table style="font-size:11px">${rows}</table>` +
+    meterHtml +
     taskBtn +
     `</div>`
   );
