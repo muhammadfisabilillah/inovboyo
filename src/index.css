@@ -80,6 +80,28 @@ body {
   animation: pulse-ring 1.8s ease-in-out infinite;
 }
 
+/* Marker utilitas bermasalah di peta riil: cincin berdenyut di sekeliling titik */
+.utility-faulty {
+  position: relative;
+  display: block;
+  border-radius: 9999px;
+}
+
+.utility-faulty::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  animation: utility-pulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes utility-pulse {
+  0% { transform: scale(0.55); opacity: 0.95; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
 /* Animasi peta dari prototipe HTML */
 .sc {
   animation: sc 4.5s ease-in-out infinite alternate;

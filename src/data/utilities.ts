@@ -80,45 +80,45 @@ export const INDUSTRY_POINTS: UtilityPoint[] = TENANT_SEED.map(t => {
   };
 });
 
-// === Air: pompa & titik distribusi (PIC Teknik). 1 gangguan tekanan, 1 waspada. ===
+// === Air: pompa & titik distribusi (PIC Teknik). 1 gangguan tekanan (AIR-02). ===
 export const WATER_POINTS: UtilityPoint[] = [
   {
     id: 'AIR-01', layer: 'Air', label: 'Pompa induk K-02', status: 'Normal', pic: 'Teknik',
-    ...off('T02', 6, 8),
+    ...off('T02', -18, 14),
     metrics: [['Tekanan', '2.4 bar'], ['Debit', '38 L/s'], ['Sumber', 'PDAM + reservoar'], ['PIC', 'Teknik']],
   },
   {
     id: 'AIR-02', layer: 'Air', label: 'Pompa distribusi K-10', status: 'Gangguan', pic: 'Teknik',
-    ...off('T10', 4, -10),
+    ...off('T10', -20, -16),
     metrics: [['Tekanan', '0.9 bar (rendah)'], ['Debit', '11 L/s'], ['Catatan', 'Tekanan turun — cek pompa'], ['PIC', 'Teknik']],
   },
   {
     id: 'AIR-03', layer: 'Air', label: 'Reservoar utara', status: 'Normal', pic: 'Teknik',
-    ...off('N3', -14, 12),
+    ...off('N3', 24, 18),
     metrics: [['Level tangki', '78%'], ['Tekanan', '2.1 bar'], ['Debit', '25 L/s'], ['PIC', 'Teknik']],
   },
   {
     id: 'AIR-04', layer: 'Air', label: 'Pompa selatan S-1', status: 'Normal', pic: 'Teknik',
-    ...off('S1', 16, -12),
+    ...off('S1', 20, -16),
     metrics: [['Tekanan', '2.0 bar'], ['Debit', '19 L/s'], ['Catatan', 'Stabil'], ['PIC', 'Teknik']],
   },
 ];
 
-// === Listrik: gardu & panel (PIC Teknik). 1 beban lebih. ===
+// === Listrik: gardu & panel (PIC Teknik). ===
 export const POWER_POINTS: UtilityPoint[] = [
   {
     id: 'LST-01', layer: 'Listrik', label: 'Gardu utama (Kantor SIER)', status: 'Normal', pic: 'Teknik',
-    ...off('CC', 14, 10),
+    ...off('CC', 20, -14),
     metrics: [['Beban', '62%'], ['Tegangan', '20 kV'], ['Daya', '3.1 MW'], ['PIC', 'Teknik']],
   },
   {
     id: 'LST-02', layer: 'Listrik', label: 'Gardu K-04', status: 'Normal', pic: 'Teknik',
-    ...off('T04', -16, 14),
+    ...off('T04', -20, 16),
     metrics: [['Beban', '71%'], ['Tegangan', '20 kV'], ['Catatan', 'Dalam batas normal'], ['PIC', 'Teknik']],
   },
   {
     id: 'LST-03', layer: 'Listrik', label: 'Panel PJU Jalan 3', status: 'Normal', pic: 'Teknik',
-    ...off('T09', -12, -10),
+    ...off('T09', -24, -32),
     metrics: [['Beban', '41%'], ['Tegangan', '220 V'], ['Daya', '86 kW'], ['PIC', 'Teknik']],
   },
 ];
@@ -127,7 +127,7 @@ export const POWER_POINTS: UtilityPoint[] = [
 export const IPAL_POINTS: UtilityPoint[] = [
   {
     id: 'IPAL-01', layer: 'IPAL K-05', label: 'IPAL K-05 · outlet utama', status: 'Normal', pic: 'Keamanan',
-    ...off('D', 10, 8),
+    ...off('D', 18, -14),
     metrics: [['BOD', '22 mg/L'], ['COD', '68 mg/L'], ['Ambang BOD/COD', '30 / 100 mg/L'], ['Status', 'Memenuhi baku mutu']],
   },
   {
@@ -141,22 +141,22 @@ export const IPAL_POINTS: UtilityPoint[] = [
 export const PJU_POINTS: UtilityPoint[] = [
   {
     id: 'PJU-01', layer: 'PJU', label: 'PJU Jalan 3 (K-09)', status: 'Normal', pic: 'Teknik',
-    ...off('T09', 8, -6),
+    ...off('T09', 24, -18),
     metrics: [['Kondisi', 'Menyala'], ['Daya', '120 W'], ['Jadwal', '18.00–05.00'], ['PIC', 'Teknik']],
   },
   {
     id: 'PJU-02', layer: 'PJU', label: 'PJU Jalan 2 (K-08)', status: 'Padam', pic: 'Teknik',
-    ...off('T08', -10, 14),
+    ...off('T08', -18, 20),
     metrics: [['Kondisi', 'Padam'], ['Daya', '0 W'], ['Catatan', 'Lampu mati — lapor'], ['PIC', 'Teknik']],
   },
   {
     id: 'PJU-03', layer: 'PJU', label: 'PJU Jalan 4 (K-12)', status: 'Normal', pic: 'Teknik',
-    ...off('A4', -8, -12),
+    ...off('A4', -16, -18),
     metrics: [['Kondisi', 'Menyala'], ['Daya', '120 W'], ['Jadwal', '18.00–05.00'], ['PIC', 'Teknik']],
   },
   {
     id: 'PJU-04', layer: 'PJU', label: 'PJU Jalan 4 selatan', status: 'Normal', pic: 'Teknik',
-    ...off('S4', 10, 10),
+    ...off('S4', 18, 16),
     metrics: [['Kondisi', 'Menyala'], ['Daya', '120 W'], ['Jadwal', '18.00–05.00'], ['PIC', 'Teknik']],
   },
 ];
@@ -165,22 +165,22 @@ export const PJU_POINTS: UtilityPoint[] = [
 export const CCTV_POINTS: UtilityPoint[] = [
   {
     id: 'CCTV-01', layer: 'CCTV', label: 'CCTV Simpang K-06', status: 'Normal', pic: 'Keamanan',
-    ...off('A2', -10, 12),
+    ...off('A2', -18, 18),
     metrics: [['Status', 'Online'], ['Stream', '1080p · 25 fps'], ['AI', 'Deteksi kecelakaan'], ['PIC', 'Keamanan']],
   },
   {
     id: 'CCTV-02', layer: 'CCTV', label: 'CCTV Kavling K-04', status: 'Normal', pic: 'Keamanan',
-    ...off('T04', 12, -12),
+    ...off('T04', -12, -20),
     metrics: [['Status', 'Online'], ['Stream', '1080p · 25 fps'], ['AI', 'Deteksi asap/api'], ['PIC', 'Keamanan']],
   },
   {
     id: 'CCTV-03', layer: 'CCTV', label: 'CCTV Gerbang utama', status: 'Offline', pic: 'Keamanan',
-    ...off('G', 10, 12),
+    ...off('G', 18, -16),
     metrics: [['Status', 'Offline'], ['Stream', '—'], ['Catatan', 'Tidak ada sinyal'], ['PIC', 'Keamanan']],
   },
   {
     id: 'CCTV-04', layer: 'CCTV', label: 'CCTV Simpang Jl. 3', status: 'Normal', pic: 'Keamanan',
-    ...off('S3', -10, -12),
+    ...off('S3', -20, -16),
     metrics: [['Status', 'Online'], ['Stream', '1080p · 25 fps'], ['AI', 'Deteksi kemacetan'], ['PIC', 'Keamanan']],
   },
 ];

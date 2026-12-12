@@ -14,16 +14,23 @@ import 'leaflet/dist/leaflet.css';
 // Lapisan utilitas yang digambar sebagai layer group Leaflet sungguhan.
 const UTILITY_LAYERS: UtilityLayer[] = ['Bangunan', 'Air', 'Listrik', 'IPAL K-05', 'PJU', 'CCTV'];
 
-// Ikon titik utilitas: lingkaran berwarna status + inisial lapisan.
+// Ikon titik utilitas: lingkaran berwarna lapisan + ring status. Item bermasalah
+// (Gangguan/Padam/Offline) digambar lebih besar dengan pulse ring (CSS .utility-faulty).
 const utilityIcon = (p: UtilityPoint) => {
   const meta = LAYER_META[p.layer];
   const color = UTILITY_STATUS_COLOR[p.status];
+  const faulty = p.status === 'Gangguan' || p.status === 'Padam' || p.status === 'Offline';
+  const size = faulty ? 22 : 16;
+  const inner = `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;color:#fff">${meta.short}</span>`;
+  const html = faulty
+    ? `<span class="utility-faulty" style="width:${size}px;height:${size}px;background:${meta.color};border:2.5px solid ${color};color:${color};font:700 9px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${inner}</span>`
+    : `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:${meta.color};border:2.5px solid ${color};font:700 8px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${inner}</span>`;
   return L.divIcon({
     className: '',
-    html: `<span style="display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:${meta.color};border:2.5px solid ${color};color:#fff;font:700 8px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${meta.short}</span>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-    popupAnchor: [0, -8],
+    html,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
   });
 };
 
