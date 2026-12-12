@@ -1,5 +1,6 @@
 import type { SIERItem } from '../types';
-import { getSeverity, formatTime } from '../data/initialData';
+import { formatTime } from '../data/initialData';
+import { ALL_MAP_POINTS, IPAL_POINTS, effectiveStatus, isOverLimit, utilityAgeMin, type UtilityTask } from '../data/utilities';
 
 export interface ReportSnapshot {
   items: SIERItem[];
@@ -8,53 +9,70 @@ export interface ReportSnapshot {
   routeTo: string;
   edgeStates: Record<string, string>;
   generatedBy: string;
+  utilityTasks: UtilityTask[];
 }
 
 const fmt = (value: number | null | undefined) => value == null ? '-' : formatTime(value);
-const detectionTime = (item: SIERItem) => item.kind === 'inc' ? item.start : (item.masalah !== '-' ? -item.age0 : null);
-const repairTime = (item: SIERItem) => item.submitAt ?? item.repStart ?? null;
 const fileStamp = (time: number) => formatTime(time).replace(':', '');
 
+// Baris laporan = task Fase 4 (sumber sama dengan peta & tab Tugas).
 function reportRows(snapshot: ReportSnapshot) {
-  const { items, time } = snapshot;
-  return items.filter(it => it.flow !== 'Normal' || it.masalah !== '-').map((it, i) => ({
-    no: i + 1,
-    id: it.id,
-    wo: it.wo || '-',
-    jenis: it.jenis,
-    kendala: it.masalah,
-    lokasi: it.lokCode || it.lok,
-    severity: it.masalah === '-' ? '-' : getSeverity(it, time),
-    flow: it.flow,
-    pic: it.pic,
-    detected: fmt(detectionTime(it)),
-    assigned: fmt(it.assignedAt),
-    repair: fmt(repairTime(it)),
-    approved: fmt(it.closedAt),
-    updated: fmt(it.updAt),
-    note: it.note || '',
-  }));
+  const { time, utilityTasks } = snapshot;
+  const pointById = new Map(ALL_MAP_POINTS.map(p => [p.id, p]));
+  return [...utilityTasks].sort((a, b) => a.createdAt - b.createdAt).map((t, i) => {
+    const pt = pointById.get(t.sourceKind === 'industry' ? (t.industryId || t.sourceId) : t.sourceId);
+    return {
+      no: i + 1,
+      id: t.sourceId,
+      wo: t.id,
+      jenis: t.type,
+      kendala: t.description,
+      lokasi: t.sourceLabel,
+      severity: t.severity,
+      flow: t.status,
+      pic: t.pic,
+      detected: fmt(t.createdAt),
+      assigned: fmt(t.assignedAt),
+      repair: fmt(t.startedAt),
+      done: fmt(t.doneAt),
+      updated: pt ? fmt(time - utilityAgeMin(pt)) : fmt(time),
+      note: t.status === 'Selesai' ? 'Foto bukti: placeholder dummy' : '',
+    };
+  });
+}
+
+function ipalSummaryRows(snapshot: ReportSnapshot): [string, string][] {
+  const { utilityTasks } = snapshot;
+  return IPAL_POINTS.flatMap(p => {
+    if (!p.sampel) return [];
+    const recovered = utilityTasks.some(t => t.sourceKind === 'point' && t.sourceId === p.id && t.status === 'Selesai');
+    const status = recovered ? 'Pulih' : isOverLimit(p) ? 'Melebihi ambang' : 'Normal';
+    return [[`${p.id} BOD/COD`, `BOD ${p.sampel.bod}/${p.sampel.bodLimit} · COD ${p.sampel.cod}/${p.sampel.codLimit} mg/L — ${status}`] as [string, string]];
+  });
 }
 
 function reportSummary(snapshot: ReportSnapshot) {
-  const assets = snapshot.items.filter((item): item is Extract<SIERItem, { kind: 'aset' }> => item.kind === 'aset');
-  const active = snapshot.items.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai');
+  const eff = ALL_MAP_POINTS.map(p => effectiveStatus(p, snapshot.utilityTasks));
+  const cnt = (s: string) => eff.filter(x => x === s).length;
+  const open = snapshot.utilityTasks.filter(t => t.status !== 'Selesai');
   const closedRoads = Object.values(snapshot.edgeStates).filter(status => status === 'tutup').length;
   return [
     ['Disusun pada', formatTime(snapshot.time)],
     ['Disusun oleh', snapshot.generatedBy || '-'],
-    ['Total aset', assets.length],
-    ['Aset Normal', assets.filter(item => item.status === 'Normal').length],
-    ['Aset Waspada', assets.filter(item => item.status === 'Waspada').length],
-    ['Aset Gangguan', assets.filter(item => item.status === 'Gangguan').length],
-    ['Aset Padam', assets.filter(item => item.status === 'Padam').length],
-    ['Kendala aktif', active.length],
-    ['Menunggu verifikasi', snapshot.items.filter(item => item.flow === 'Menunggu verifikasi').length],
-    ['Perbaikan selesai', snapshot.items.filter(item => item.flow === 'Selesai').length],
+    ['Total titik peta', `${ALL_MAP_POINTS.length} (12 industri + ${ALL_MAP_POINTS.length - 12} utilitas)`],
+    ['Normal', cnt('Normal')],
+    ['Waspada', cnt('Waspada')],
+    ['Gangguan', cnt('Gangguan')],
+    ['Padam', cnt('Padam')],
+    ['Offline', cnt('Offline')],
+    ['Tugas aktif', open.length],
+    ['Tugas selesai', snapshot.utilityTasks.length - open.length],
+    ['Tugas aktif per PIC', `Teknik ${open.filter(t => t.pic === 'Teknik').length} · Keamanan ${open.filter(t => t.pic === 'Keamanan').length}`],
+    ...ipalSummaryRows(snapshot),
     ['Ruas ditutup', closedRoads],
     ['Rute asal', snapshot.routeFrom],
     ['Rute tujuan', snapshot.routeTo],
-    ['Keterangan', 'Data simulasi/dummy, bukan kondisi operasional sebenarnya'],
+    ['Keterangan', 'DATA DUMMY/ILUSTRASI, bukan kondisi operasional sebenarnya'],
   ];
 }
 
@@ -78,8 +96,8 @@ export async function downloadReportExcel(snapshot: ReportSnapshot) {
     'PIC': row.pic,
     'Waktu terdeteksi': row.detected,
     'Waktu penugasan': row.assigned,
-    'Waktu perbaikan': row.repair,
-    'Waktu disetujui': row.approved,
+    'Waktu dikerjakan': row.repair,
+    'Waktu selesai': row.done,
     'Pembaruan terakhir': row.updated,
     'Catatan perbaikan': row.note,
   })));
@@ -111,8 +129,8 @@ export async function downloadReportPdf(snapshot: ReportSnapshot) {
     startY: 34,
     head: [['Ringkasan', 'Nilai', 'Ringkasan', 'Nilai', 'Ringkasan', 'Nilai', 'Ringkasan', 'Nilai']],
     body: [
-      ['Total aset', String(snapshot.items.filter(item => item.kind === 'aset').length), 'Kendala aktif', String(snapshot.items.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai').length), 'Menunggu verifikasi', String(snapshot.items.filter(item => item.flow === 'Menunggu verifikasi').length), 'Ruas ditutup', String(Object.values(snapshot.edgeStates).filter(status => status === 'tutup').length)],
-      ['Aset normal', String(snapshot.items.filter(item => item.kind === 'aset' && item.status === 'Normal').length), 'Waspada', String(snapshot.items.filter(item => item.kind === 'aset' && item.status === 'Waspada').length), 'Gangguan', String(snapshot.items.filter(item => item.kind === 'aset' && item.status === 'Gangguan').length), 'Padam', String(snapshot.items.filter(item => item.kind === 'aset' && item.status === 'Padam').length)],
+      ['Total titik peta', String(ALL_MAP_POINTS.length), 'Tugas aktif', String(snapshot.utilityTasks.filter(t => t.status !== 'Selesai').length), 'Tugas selesai', String(snapshot.utilityTasks.filter(t => t.status === 'Selesai').length), 'Ruas ditutup', String(Object.values(snapshot.edgeStates).filter(status => status === 'tutup').length)],
+      ['Normal', String(ALL_MAP_POINTS.filter(p => effectiveStatus(p, snapshot.utilityTasks) === 'Normal').length), 'Gangguan', String(ALL_MAP_POINTS.filter(p => effectiveStatus(p, snapshot.utilityTasks) === 'Gangguan').length), 'Padam', String(ALL_MAP_POINTS.filter(p => effectiveStatus(p, snapshot.utilityTasks) === 'Padam').length), 'Offline', String(ALL_MAP_POINTS.filter(p => effectiveStatus(p, snapshot.utilityTasks) === 'Offline').length)],
     ],
     theme: 'grid',
     styles: { fontSize: 8, cellPadding: 2 },
@@ -123,8 +141,8 @@ export async function downloadReportPdf(snapshot: ReportSnapshot) {
   const lastY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY;
   autoTable(doc, {
     startY: lastY ? lastY + 6 : 55,
-    head: [['No', 'ID / WO', 'Kendala', 'Lokasi', 'Keparahan', 'Status', 'PIC', 'Terdeteksi', 'Ditugaskan', 'Perbaikan', 'Disetujui']],
-    body: rows.length ? rows.map(row => [String(row.no), `${row.id}\n${row.wo}`, row.kendala, row.lokasi, row.severity, row.flow, row.pic, row.detected, row.assigned, row.repair, row.approved]) : [['-', '-', 'Tidak ada kendala tercatat', '-', '-', '-', '-', '-', '-', '-', '-']],
+    head: [['No', 'ID / Tugas', 'Kendala', 'Lokasi', 'Keparahan', 'Status', 'PIC', 'Terdeteksi', 'Ditugaskan', 'Dikerjakan', 'Selesai']],
+    body: rows.length ? rows.map(row => [String(row.no), `${row.id}\n${row.wo}`, row.kendala, row.lokasi, row.severity, row.flow, row.pic, row.detected, row.assigned, row.repair, row.done]) : [['-', '-', 'Tidak ada kendala tercatat', '-', '-', '-', '-', '-', '-', '-', '-']],
     theme: 'grid',
     styles: { fontSize: 7, cellPadding: 1.8, overflow: 'linebreak' },
     headStyles: { fillColor: [11, 110, 120] },

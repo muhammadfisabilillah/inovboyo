@@ -1,25 +1,13 @@
 import type { AssetItem, SIERItem, IncidentItem, IncidentType } from '../types';
 import { SCENARIOS, MAP_NODES, MAP_EDGES, EDGE_WEIGHTS, M_PER_PX } from '../constants';
-
-function reportDetectionTime(item: SIERItem): number | null {
-  if (item.kind === 'inc') return item.start;
-  return item.masalah !== '-' ? -item.age0 : null;
-}
-
-function reportRepairTime(item: SIERItem): { t: number; label: 'Mulai' | 'Selesai' } | null {
-  if (item.submitAt != null && (item.flow === 'Menunggu verifikasi' || item.flow === 'Selesai')) {
-    return { t: item.submitAt, label: 'Selesai' };
-  }
-  if (item.repStart != null) return { t: item.repStart, label: 'Mulai' };
-  return null;
-}
+import { ALL_MAP_POINTS, IPAL_POINTS, effectiveStatus, isOverLimit, utilityAgeMin, type UtilityTask } from './utilities';
 
 export const SIER09_INITIAL: AssetItem[] = [
   { kind: 'aset', id: 'K-01', lok: 'K-01', jenis: 'Kavling', status: 'Normal', ins: false, age0: 8, pic: 'Bisnis', nama: 'PT Contoh A', kategori: 'Kavling', masalah: '-', flow: 'Normal', off: 0, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -8 },
   { kind: 'aset', id: 'K-02', lok: 'K-02', jenis: 'Pompa', status: 'Gangguan', ins: true, age0: 45, pic: 'Teknik', nama: '', kategori: 'Pompa', masalah: 'Pompa gangguan', flow: 'Terdeteksi', off: 1, sev: 'MEDIUM', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Gangguan']], updAt: -45 },
   { kind: 'aset', id: 'K-03', lok: 'K-03', jenis: 'PJU', status: 'Padam', ins: true, age0: 95, pic: 'Teknik', nama: 'Jalan utama', kategori: 'PJU', masalah: 'PJU padam', flow: 'Terdeteksi', off: 2, sev: 'HIGH', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Padam']], updAt: -95 },
   { kind: 'aset', id: 'K-04', lok: 'K-04', jenis: 'Kavling', status: 'Normal', ins: false, age0: 12, pic: 'Bisnis', nama: '', kategori: 'Kavling', masalah: '-', flow: 'Normal', off: 3, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -12 },
-  { kind: 'aset', id: 'K-05', lok: 'K-05', jenis: 'IPAL', status: 'Waspada', ins: true, age0: 25, pic: 'Lingkungan', nama: '', kategori: 'IPAL', masalah: 'IPAL waspada', flow: 'Terdeteksi', off: 4, sev: 'LOW', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Waspada']], updAt: -25 },
+  { kind: 'aset', id: 'K-05', lok: 'K-05', jenis: 'IPAL', status: 'Waspada', ins: true, age0: 25, pic: 'Keamanan', nama: '', kategori: 'IPAL', masalah: 'IPAL waspada', flow: 'Terdeteksi', off: 4, sev: 'LOW', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Waspada']], updAt: -25 },
   { kind: 'aset', id: 'K-06', lok: 'K-06', jenis: 'CCTV', status: 'Normal', ins: false, age0: 15, pic: 'Keamanan', nama: 'Simpang Jl. 2', kategori: 'CCTV', masalah: '-', flow: 'Normal', off: 0, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -15 },
   { kind: 'aset', id: 'K-07', lok: 'K-07', jenis: 'Saluran', status: 'Waspada', ins: true, age0: 35, pic: 'Teknik', nama: '', kategori: 'Saluran', masalah: 'Saluran waspada', flow: 'Terdeteksi', off: 1, sev: 'LOW', conf: null, src: 'Data dummy SIER09', log: [[0, 'Tercatat di data dummy SIER09: Waspada']], updAt: -35 },
   { kind: 'aset', id: 'K-08', lok: 'K-08', jenis: 'Kavling', status: 'Normal', ins: false, age0: 17, pic: 'Bisnis', nama: 'PT Contoh D', kategori: 'Kavling', masalah: '-', flow: 'Normal', off: 2, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -17 },
@@ -177,49 +165,62 @@ export function activeIncidentFor(items: SIERItem[], type: IncidentType): Incide
   return items.find((x): x is IncidentItem => x.kind === 'inc' && x.type === type && x.flow !== 'Selesai');
 }
 
-export function buildReport(items: any[], time: number, routeFrom: string, routeTo: string, edgeStates: Record<string, string>, generatedBy: string) {
-  const as = items.filter(x => x.kind === 'aset');
-  const ages = as.map(a => Math.floor(time - a.updAt));
-  const cnt = (s: string) => as.filter(x => x.status === s).length;
-  
+export function buildReport(items: any[], time: number, routeFrom: string, routeTo: string, edgeStates: Record<string, string>, generatedBy: string, tasks: UtilityTask[] = []) {
+  void items; // Laporan Fase 5 membaca sumber yang sama dengan peta & tab Tugas.
+  const fmt = (v: number | null | undefined) => v == null ? '-' : formatTime(v);
+  const eff = ALL_MAP_POINTS.map(p => effectiveStatus(p, tasks));
+  const cnt = (s: string) => eff.filter(x => x === s).length;
+  const ages = ALL_MAP_POINTS.map(utilityAgeMin);
+  const openTasks = tasks.filter(t => t.status !== 'Selesai');
+  const doneTasks = tasks.filter(t => t.status === 'Selesai');
+  const sorted = [...tasks].sort((a, b) => a.createdAt - b.createdAt);
+
   const lines: string[] = [];
   lines.push('LAPORAN KONDISI KAWASAN INDUSTRI SIER');
   lines.push(`Disusun otomatis oleh DASHCAM · ${formatTime(time)} · ${generatedBy}`);
   lines.push('DATA DUMMY/ILUSTRASI · bukan kondisi sebenarnya');
   lines.push('');
-  
-  lines.push('1. RINGKASAN ASET (12 lokasi)');
-  lines.push(`   Normal ${cnt('Normal')} · Waspada ${cnt('Waspada')} · Gangguan ${cnt('Gangguan')} · Padam ${cnt('Padam')}`);
-  lines.push(`   Aset dengan kendala belum selesai: ${as.filter(x => x.flow !== 'Normal' && x.flow !== 'Selesai').length}`);
-  lines.push(`   Data diperbarui ≤ 15 menit: ${ages.filter(a => a <= 15).length}/12 · rata-rata ${formatPercent(ages.reduce((a, b) => a + b, 0) / 12)} menit · terlama ${Math.max(...ages)} menit (${as[ages.indexOf(Math.max(...ages))].lok})`);
+
+  lines.push(`1. RINGKASAN TITIK PETA (${ALL_MAP_POINTS.length} titik: 12 industri + ${ALL_MAP_POINTS.length - 12} utilitas)`);
+  lines.push(`   Normal ${cnt('Normal')} · Waspada ${cnt('Waspada')} · Gangguan ${cnt('Gangguan')} · Padam ${cnt('Padam')} · Offline ${cnt('Offline')}`);
+  lines.push(`   Tugas utilitas aktif: ${openTasks.length} dari ${tasks.length} (Teknik ${openTasks.filter(t => t.pic === 'Teknik').length} · Keamanan ${openTasks.filter(t => t.pic === 'Keamanan').length})`);
+  lines.push(`   Data diperbarui ≤ 15 menit: ${ages.filter(a => a <= 15).length}/${ages.length} · rata-rata ${formatPercent(ages.reduce((a, b) => a + b, 0) / Math.max(1, ages.length))} menit · terlama ${ages.length ? Math.max(...ages) : 0} menit`);
   lines.push('');
-  
-  lines.push('2. KRONOLOGI KENDALA (waktu terdeteksi / penugasan / perbaikan)');
-  items.filter(x => x.flow !== 'Normal').forEach((it, i) => {
-    lines.push(`   ${i + 1}) ${it.id}${it.wo ? ' / ' + it.wo : ''} · ${it.masalah} · ${it.lokCode || it.lok} · keparahan ${getSeverity(it, time)} · status ${it.flow} · PIC ${it.pic}`);
-    const detectedAt = reportDetectionTime(it);
-    const repairedAt = reportRepairTime(it);
-    lines.push(`      Waktu terdeteksi ${detectedAt != null ? formatTime(detectedAt) : '-'} · penugasan ${it.assignedAt != null ? formatTime(it.assignedAt) : '-'} · perbaikan ${repairedAt ? formatTime(repairedAt.t) + ' (' + repairedAt.label + ')' : '-'}`);
-    it.log.forEach(([t, s]: [number, string]) => lines.push(`      ${formatTime(t)}  ${s}`));
+
+  lines.push('2. KRONOLOGI KENDALA (tugas utilitas: terdeteksi / ditugaskan / dikerjakan / selesai)');
+  if (!sorted.length) {
+    lines.push('   Tidak ada tugas.');
+  } else {
+    sorted.forEach((t, i) => {
+      lines.push(`   ${i + 1}) ${t.id} · ${t.type} · ${t.description} · keparahan ${t.severity} · status ${t.status} · PIC ${t.pic}`);
+      lines.push(`      Terdeteksi ${fmt(t.createdAt)} · ditugaskan ${fmt(t.assignedAt)} · dikerjakan ${fmt(t.startedAt)} · selesai ${fmt(t.doneAt)}`);
+    });
+  }
+  lines.push('');
+
+  lines.push('3. KUALITAS IPAL (BOD/COD vs ambang 30/100 mg/L)');
+  IPAL_POINTS.forEach(p => {
+    if (!p.sampel) return;
+    const recovered = tasks.some(t => t.sourceKind === 'point' && t.sourceId === p.id && t.status === 'Selesai');
+    const status = recovered ? 'Pulih' : isOverLimit(p) ? 'Melebihi ambang' : 'Normal';
+    lines.push(`   ${p.label} · BOD ${p.sampel.bod} mg/L (ambang ${p.sampel.bodLimit}) · COD ${p.sampel.cod} mg/L (ambang ${p.sampel.codLimit}) · ${status} · PIC Keamanan`);
   });
   lines.push('');
-  
-  lines.push('3. STATUS RUAS JALAN');
+
+  lines.push('4. STATUS RUAS JALAN');
   const bad = Object.entries(edgeStates).filter(([, s]) => s !== 'lancar');
   lines.push(bad.length ? bad.map(([k, s]) => `   ${k}: ${s}`).join('\n') : '   Semua ruas lancar.');
   const normalRoute = dijkstra(routeFrom, routeTo, {});
   const currentRoute = dijkstra(routeFrom, routeTo, edgeStates);
   lines.push(`   Rute ${MAP_NODES[routeFrom]?.label} → ${MAP_NODES[routeTo]?.label}: ` + (!currentRoute ? 'tidak ada rute' : currentRoute.path.join() !== normalRoute?.path.join() ? `dialihkan, ${Math.round(currentRoute.len * M_PER_PX)} m (normal ${Math.round(normalRoute!.len * M_PER_PX)} m)` : `normal, ${Math.round(currentRoute.len * M_PER_PX)} m`));
-  
-  const done = items.filter(x => x.flow === 'Selesai');
-  lines.push('');
-  lines.push('4. PERBAIKAN DISETUJUI COMMAND CENTER (FOTO BUKTI)');
-  lines.push(done.length ? done.map(it => `   ${it.wo || it.id} · ${it.lokCode || it.lok} · foto oleh ${it.by} ${formatTime(it.submitAt || 0)} · disetujui ${it.approvedBy} ${formatTime(it.closedAt || 0)}${it.note ? ' · ' + it.note : ''}`).join('\n') : '   Belum ada.');
-  
-  const wq = items.filter(x => x.flow === 'Menunggu verifikasi');
+
   lines.push('');
   lines.push('5. MENUNGGU VERIFIKASI COMMAND CENTER');
-  lines.push(wq.length ? wq.map(it => `   ${it.wo} · ${it.lokCode || it.lok} · foto oleh ${it.by} ${formatTime(it.submitAt || 0)}`).join('\n') : '   Tidak ada.');
-  
+  lines.push('   Tidak ada antrean — alur tugas utilitas langsung Selesai (tanpa tahap verifikasi foto).');
+
+  lines.push('');
+  lines.push('6. PERBAIKAN SELESAI (FOTO BUKTI DUMMY)');
+  lines.push(doneTasks.length ? doneTasks.map(t => `   ${t.id} · ${t.sourceLabel} · selesai ${fmt(t.doneAt)} · PIC ${t.pic} · foto bukti: [placeholder dummy]`).join('\n') : '   Belum ada tugas selesai.');
+
   return lines.join('\n');
 }

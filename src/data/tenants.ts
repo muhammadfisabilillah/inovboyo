@@ -1,5 +1,5 @@
-// Data dummy tenan SIER — bersumber dari file dosen
-// `src/components/tenants/tenan_sier_dummy.xlsx` (sheet "Tenan SIER", 12 tenan).
+// Data dummy industri SIER — bersumber dari file dosen
+// `src/components/tenants/tenan_sier_dummy.xlsx` (sheet "Tenan SIER", 12 industri; label UI kini "Industri").
 // Kolom nama, sektor, produk, tanggal kontrak, dan status diambil persis dari file.
 // Kolom kavling, asal modal, luas, karyawan, PIC, dan kontak adalah dummy tambahan
 // (file sumber tidak menyediakannya) — ganti bila data asli tersedia.
@@ -21,7 +21,7 @@ export interface Tenant {
   status: 'Aktif' | 'Segera berakhir' | 'Berakhir'; // dari Excel
 }
 
-// Data awal (seed) dari spreadsheet dosen. Tenan yang ditambahkan operator
+// Data awal (seed) dari spreadsheet dosen. Industri yang ditambahkan operator
 // disimpan di store (browser, persist) — seed tetap dipakai sebagai basis awal.
 export const TENANT_SEED: Tenant[] = [
   { id: 'T-01', nama: 'PT Rungkut Pangan Nusantara', bidang: 'Makanan & minuman', produk: 'Mi instan, bumbu masak, saus kemasan', asal: 'PMDN', kavling: 'K-01', luasLahan: 8200, luasGedung: 4600, karyawan: 540, pic: 'Budi Santoso', telp: '0812-3456-7801', kontrakMulai: '2018-03-01', kontrakAkhir: '2038-02-28', status: 'Aktif' },

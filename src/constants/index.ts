@@ -269,7 +269,7 @@ export const JENIS_FILTER = ['Banjir', 'Kecelakaan', 'Kemacetan', 'Kebakaran', '
 
 export const FLOW_OPTIONS = ['Normal', 'Terdeteksi', 'Terverifikasi', 'Ditugaskan', 'Dalam penanganan', 'Menunggu verifikasi', 'Selesai'];
 
-export const PIC_OPTIONS = ['Teknik', 'Keamanan', 'Lingkungan', 'Bisnis'];
+export const PIC_OPTIONS = ['Teknik', 'Keamanan'];
 
 export const LAYERS = [
   { id: 'Bangunan', label: 'Industri', defaultOn: true },

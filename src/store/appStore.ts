@@ -94,7 +94,7 @@ interface AppState {
   hold: boolean;
   setHold: (hold: boolean) => void;
 
-  // Tenan (CRUD — operator bisa tambah/edit/hapus; tersimpan di browser)
+  // Industri (CRUD — operator bisa tambah/edit/hapus; tersimpan di browser)
   tenants: Tenant[];
   addTenant: (t: Omit<Tenant, 'id'>) => void;
   updateTenant: (id: string, updates: Partial<Tenant>) => void;
@@ -449,7 +449,7 @@ export const useAppStore = create<AppState>()(
       hold: false,
       setHold: (hold) => set({ hold }),
 
-      // Tenan — CRUD. Default dari seed; tambahan operator disimpan di browser.
+      // Industri — CRUD. Default dari seed; tambahan operator disimpan di browser.
       tenants: TENANT_SEED.map(t => ({ ...t })),
       addTenant: (t) => {
         const existing = get().tenants;
@@ -459,7 +459,7 @@ export const useAppStore = create<AppState>()(
         }, 0) + 1;
         const id = `T-${String(num).padStart(2, '0')}`;
         set({ tenants: [...existing, { ...t, id }] });
-        get().notify('Tenan baru ditambahkan: ' + t.nama, 'success');
+        get().notify('Industri baru ditambahkan: ' + t.nama, 'success');
       },
       updateTenant: (id, updates) => set(state => ({
         tenants: state.tenants.map(t => t.id === id ? { ...t, ...updates } : t),
@@ -467,11 +467,11 @@ export const useAppStore = create<AppState>()(
       deleteTenant: (id) => {
         const target = get().tenants.find(t => t.id === id);
         set(state => ({ tenants: state.tenants.filter(t => t.id !== id) }));
-        if (target) get().notify('Tenan dihapus: ' + target.nama, 'info');
+        if (target) get().notify('Industri dihapus: ' + target.nama, 'info');
       },
       resetTenants: () => {
         set({ tenants: TENANT_SEED.map(t => ({ ...t })) });
-        get().notify('Daftar tenan dikembalikan ke data awal.', 'info');
+        get().notify('Daftar industri dikembalikan ke data awal.', 'info');
       },
 
       // Tugas utilitas — diturunkan dari titik bermasalah (utilities.ts), lalu
@@ -483,8 +483,15 @@ export const useAppStore = create<AppState>()(
         const idx = TASK_STATUS_ORDER.indexOf(task.status);
         const next: TaskStatus | undefined = TASK_STATUS_ORDER[idx + 1];
         if (!next) return;
+        const now = get().time;
         set(state => ({
-          utilityTasks: state.utilityTasks.map(t => t.id === id ? { ...t, status: next } : t),
+          utilityTasks: state.utilityTasks.map(t => t.id === id ? {
+            ...t,
+            status: next,
+            ...(next === 'Ditugaskan' ? { assignedAt: now } : {}),
+            ...(next === 'Dikerjakan' ? { startedAt: now } : {}),
+            ...(next === 'Selesai' ? { doneAt: now } : {}),
+          } : t),
         }));
         get().notify(
           next === 'Selesai'

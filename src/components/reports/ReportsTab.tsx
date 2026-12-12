@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BarChart3,
   CheckCircle2,
+  ClipboardCheck,
   Clock3,
   Download,
   FileBarChart2,
@@ -12,26 +13,35 @@ import {
   RotateCcw,
   Sparkles,
   Timer,
-  TriangleAlert,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppStore } from '../../store/appStore';
-import { getEdgeStates, buildReport, ageOf, formatTime } from '../../data/initialData';
+import { getEdgeStates, buildReport, formatTime } from '../../data/initialData';
+import { ALL_MAP_POINTS, effectiveStatus, utilityAgeMin } from '../../data/utilities';
 import { ReportDownloadButtons } from './ReportDownloadButtons';
 import { Input } from '../ui';
 
 export function ReportsTab() {
-  const { items, time, routeFrom, routeTo, activeTab, user, pushToast } = useAppStore();
+  const { items, time, routeFrom, routeTo, activeTab, user, pushToast, utilityTasks } = useAppStore();
   const [manualInputs, setManualInputs] = useState<Record<string, string>>({});
   const [dashcamInputs, setDashcamInputs] = useState<Record<string, string>>({});
   const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
-  const assets = useMemo(() => items.filter(x => x.kind === 'aset'), [items]);
-  const ages = assets.map(asset => ageOf(asset, time));
+  // Fase 5: metrik membaca sumber yang sama dengan peta & tab Tugas.
+  const effCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of ALL_MAP_POINTS) {
+      const s = effectiveStatus(p, utilityTasks);
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return counts;
+  }, [utilityTasks]);
+  const faultyCount = (effCounts.Gangguan ?? 0) + (effCounts.Padam ?? 0) + (effCounts.Offline ?? 0);
+  const openTasks = utilityTasks.filter(t => t.status !== 'Selesai');
+  const doneTasks = utilityTasks.filter(t => t.status === 'Selesai');
+  const ages = ALL_MAP_POINTS.map(utilityAgeMin);
   const staleCount = ages.filter(age => age > 15).length;
-  const activeAssetCount = assets.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai').length;
-  const activeIncidentCount = items.filter(item => item.kind === 'inc' && item.flow !== 'Selesai').length;
+  const avgAge = ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : 0;
   const closedRoadCount = Object.values(edgeStates).filter(status => status === 'tutup').length;
-  const countAset = (status: string) => assets.filter(item => item.kind === 'aset' && item.status === status).length;
 
   const efficiency = useMemo(() => {
     const values = (inputs: Record<string, string>) => Object.values(inputs)
@@ -48,9 +58,8 @@ export function ReportsTab() {
 
   if (activeTab !== 't-lap') return null;
 
-  const snapshot = { items, time, routeFrom, routeTo, edgeStates, generatedBy: user?.name || '-' };
-  const report = buildReport(items, time, routeFrom, routeTo, edgeStates, user?.name || '-');
-  const avgAge = ages.length ? ages.reduce((sum, age) => sum + age, 0) / ages.length : 0;
+  const snapshot = { items, time, routeFrom, routeTo, edgeStates, generatedBy: user?.name || '-', utilityTasks };
+  const report = buildReport(items, time, routeFrom, routeTo, edgeStates, user?.name || '-', utilityTasks);
 
   const setTrial = (kind: 'manual' | 'dashcam', index: number, value: string) => {
     const key = `${kind === 'manual' ? 'm' : 'd'}${index}`;
@@ -84,11 +93,11 @@ export function ReportsTab() {
   };
 
   const metrics = [
-    { label: 'Aset bermasalah', value: `${activeAssetCount}/${assets.length}`, note: `${countAset('Waspada')} waspada · ${countAset('Gangguan')} gangguan · ${countAset('Padam')} padam`, icon: AlertTriangle, tone: activeAssetCount ? 'amber' : 'green' },
-    { label: 'Data perlu diperbarui', value: `${staleCount}/${assets.length}`, note: 'Usia data lebih dari 15 menit', icon: Clock3, tone: staleCount ? 'red' : 'green' },
-    { label: 'Rata-rata usia data', value: `${avgAge.toFixed(1).replace('.', ',')} mnt`, note: 'Dari pembaruan terakhir aset', icon: Timer, tone: 'blue' },
-    { label: 'Kejadian simulasi aktif', value: String(activeIncidentCount), note: `${items.filter(item => item.kind === 'inc' && item.flow === 'Selesai').length} selesai`, icon: TriangleAlert, tone: activeIncidentCount ? 'red' : 'green' },
-    { label: 'Ruas ditutup', value: String(closedRoadCount), note: 'Berdasarkan status kejadian aktif', icon: BarChart3, tone: closedRoadCount ? 'red' : 'green' },
+    { label: 'Titik bermasalah', value: `${faultyCount}/${ALL_MAP_POINTS.length}`, note: `${effCounts.Gangguan ?? 0} gangguan · ${effCounts.Padam ?? 0} padam · ${effCounts.Offline ?? 0} offline`, icon: AlertTriangle, tone: faultyCount ? 'amber' : 'green' },
+    { label: 'Tugas aktif', value: `${openTasks.length}/${utilityTasks.length}`, note: `Teknik ${openTasks.filter(t => t.pic === 'Teknik').length} · Keamanan ${openTasks.filter(t => t.pic === 'Keamanan').length}`, icon: ClipboardCheck, tone: openTasks.length ? 'amber' : 'green' },
+    { label: 'Tugas selesai', value: String(doneTasks.length), note: 'Foto bukti: placeholder dummy', icon: CheckCircle2, tone: 'green' },
+    { label: 'Data diperbarui', value: `${staleCount}/${ages.length}`, note: `Rata-rata usia ${avgAge.toFixed(1).replace('.', ',')} mnt · dummy ≤ 15 mnt`, icon: Timer, tone: staleCount ? 'red' : 'green' },
+    { label: 'Ruas ditutup', value: String(closedRoadCount), note: 'Berdasarkan status lalu lintas aktif', icon: BarChart3, tone: closedRoadCount ? 'red' : 'green' },
   ] as const;
 
   return (
@@ -125,7 +134,7 @@ export function ReportsTab() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {metrics.map(metric => {
             const Icon = metric.icon;
-            const toneClass = metric.tone === 'red' ? 'bg-rose-50 text-rose-700' : metric.tone === 'amber' ? 'bg-amber-50 text-amber-700' : metric.tone === 'blue' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700';
+            const toneClass = metric.tone === 'red' ? 'bg-rose-50 text-rose-700' : metric.tone === 'amber' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700';
             return (
               <article key={metric.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
                 <div className="flex items-center justify-between gap-2">
@@ -147,7 +156,7 @@ export function ReportsTab() {
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><FileText className="h-5 w-5" /></span>
               <div>
                 <h2 className="font-semibold text-slate-900">Laporan kondisi kawasan</h2>
-                <p className="mt-0.5 text-xs text-slate-500">Disusun otomatis dari status aset dan log kejadian.</p>
+                <p className="mt-0.5 text-xs text-slate-500">Disusun otomatis dari titik peta, tugas utilitas, dan status ruas.</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

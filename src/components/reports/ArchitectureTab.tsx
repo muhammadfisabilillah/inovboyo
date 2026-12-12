@@ -26,7 +26,7 @@ const STEPS = [
   { number: '02', icon: ScanLine, title: 'Deteksi YOLO di edge', eyebrow: 'ANALISIS', desc: 'Deteksi & pelacakan kendaraan (ByteTrack), kecelakaan, segmentasi genangan, serta kepadatan dan kecepatan untuk kemacetan.', meta: 'Keluaran: jenis, lokasi, waktu, confidence, severity', color: 'blue' },
   { number: '03', icon: BadgeCheck, title: 'Gabung sensor & verifikasi', eyebrow: 'VALIDASI', desc: 'Hasil AI digabung dengan sensor, misalnya muka air untuk kedalaman. Kejadian diverifikasi operator sebelum ruas ditutup.', meta: 'Validasi manusia sebelum tindakan operasional', color: 'amber' },
   { number: '04', icon: Route, title: 'Peta & rute', eyebrow: 'RESPONS', desc: 'Ruas hijau, kuning, merah. Rute alternatif memakai Dijkstra pada graf jalan berbobot.', meta: 'Macet = bobot besar; ruas ditutup = simpul dihapus', color: 'orange' },
-  { number: '05', icon: ClipboardCheck, title: 'PIC & laporan', eyebrow: 'TINDAK LANJUT', desc: 'Notifikasi & tugas ke unit Teknik, Lingkungan, Keamanan, dan Bisnis. PIC menutup tugas dengan foto bukti; laporan disusun otomatis.', meta: 'Laporan harian dari log kejadian', color: 'green' },
+  { number: '05', icon: ClipboardCheck, title: 'PIC & laporan', eyebrow: 'TINDAK LANJUT', desc: 'Notifikasi & tugas ke unit Teknik dan Keamanan. PIC menutup tugas dengan foto bukti; laporan disusun otomatis dari data yang sama.', meta: 'Laporan harian dari log kejadian', color: 'green' },
 ] as const;
 
 const DETECTION_ROWS = [

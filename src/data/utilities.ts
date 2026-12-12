@@ -276,6 +276,9 @@ export interface UtilityTask {
   faultStatus: UtilityStatus;
   status: TaskStatus;
   createdAt: number;     // menit simulasi (negatif = sebelum jam 07:00)
+  assignedAt?: number | null;
+  startedAt?: number | null;
+  doneAt?: number | null;
   lat: number;
   lon: number;
 }
@@ -375,3 +378,11 @@ export function taskIdForPoint(p: UtilityPoint, tasks: UtilityTask[]): string | 
   }
   return tasks.find(t => t.sourceKind === 'point' && t.sourceId === p.id)?.id;
 }
+
+// Usia data dummy sebuah titik (menit, deterministik dari id) — selalu ≤15
+// menit agar laporan tidak tampak usang (Fase 5).
+export const utilityAgeMin = (p: UtilityPoint): number => {
+  let h = 0;
+  for (const ch of p.id) h += ch.charCodeAt(0);
+  return h % 13;
+};
