@@ -10,7 +10,7 @@ import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
 import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
-import { ALL_MAP_POINTS, LAYER_META, TASK_STATUS_COLOR, UTILITY_STATUS_COLOR, effectiveStatus, freshnessRecords } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, freshnessRecords, giliranHint, isMyTurn, plainProblem } from '../../data/utilities';
 import { cn, getFlowBadgeClass } from '../../utils/helpers';
 import type { SIERItem } from '../../types';
 
@@ -218,27 +218,47 @@ function SummaryCard() {
 }
 
 // Daftar task terbuka yang sama dengan panel "Kendala aktif" di peta.
+// Baris: satu kalimat masalah + giliran; aksi utama ke tab Tugas (highlight).
 function RailTasksList() {
   const utilityTasks = useAppStore(s => s.utilityTasks);
   const setUtilityFocus = useAppStore(s => s.setUtilityFocus);
+  const showUtilityTask = useAppStore(s => s.showUtilityTask);
+  const role = useAppStore(s => s.user?.role);
   const open = utilityTasks.filter(t => t.status !== 'Selesai');
   if (!open.length) return <p className="px-4 py-4 text-xs text-slate-500">Semua tugas selesai.</p>;
   return (
     <ul className="divide-y divide-slate-100">
-      {open.map(t => (
-        <li key={t.id}>
-          <button
-            type="button"
-            onClick={() => setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() })}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition hover:bg-slate-50"
-          >
-            <span className="font-bold text-slate-800">{t.id}</span>
-            <span className="text-slate-500">{t.type}</span>
-            <span className="text-slate-500">PIC {t.pic}</span>
-            <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status === 'Baru' ? 'Terdeteksi' : t.status}</span>
-          </button>
-        </li>
-      ))}
+      {open.map(t => {
+        const myTurn = isMyTurn(t, role);
+        return (
+          <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-slate-800" title={plainProblem(t)}>{plainProblem(t)}</p>
+              <p className="truncate text-[10px] text-slate-400" title={`${t.id} · ${giliranHint(t)}`}>
+                {giliranHint(t)} · <span className="font-mono">{t.id}</span>
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant={myTurn ? 'primary' : 'secondary'}
+              className="shrink-0"
+              title={myTurn ? 'Buka tugas ini di tab Tugas PIC' : `Buka tugas ini (lihat saja) — ${giliranHint(t)}`}
+              onClick={() => showUtilityTask(t.id)}
+            >
+              {myTurn ? 'Tindak lanjut' : 'Lihat'}
+            </Button>
+            <button
+              type="button"
+              aria-label={`Lihat di peta: ${plainProblem(t)}`}
+              title="Lihat di peta"
+              onClick={() => setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() })}
+              className="shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-teal-700"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
