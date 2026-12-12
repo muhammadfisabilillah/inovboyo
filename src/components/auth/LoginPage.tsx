@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { MapPin, Cctv, Route, FileText, ShieldCheck, Eye, EyeOff, ArrowRight, ChevronRight } from 'lucide-react';
+import { MapPin, Cctv, Route, FileText, ShieldCheck, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { useAppStore } from '../../store/appStore';
@@ -15,7 +15,7 @@ const FEATURES = [
 
 // Statistik dummy untuk memperkuat kesan command center.
 const STATS = [
-  { value: '12', label: 'Aset terpantau' },
+  { value: '33', label: 'Titik terpantau' },
   { value: '8', label: 'Kamera + dashcam' },
   { value: '24/7', label: 'Monitoring' },
 ] as const;
@@ -240,22 +240,8 @@ export function LoginPage() {
                     ))}
                   </select>
                 </div>
-                <div className="space-y-1">
-                  {USERS.map(user => (
-                    <div
-                      key={user.u}
-                      className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white hover:shadow-sm cursor-pointer transition-colors"
-                      onClick={() => fillDemoAccount(user)}
-                      title={`Klik untuk mengisi form · ${user.ket}`}
-                    >
-                      <code className="font-mono text-[11px] text-sier-teal font-semibold w-[84px] sm:w-[96px] flex-shrink-0">{user.u}</code>
-                      <span className="text-sier-dark font-medium flex-1 min-w-0 truncate hidden sm:block">{user.name}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-sier-gray/50 group-hover:text-sier-teal transition-colors hidden sm:block flex-shrink-0" />
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-2.5 text-[11px] text-sier-gray text-center">
-                  Klik baris atau pilih dari dropdown untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
+                <p className="text-[11px] text-sier-gray text-center">
+                  Pilih akun demo untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
                 </p>
               </div>
 
