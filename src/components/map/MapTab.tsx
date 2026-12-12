@@ -3,14 +3,14 @@ import { Bug, Eye, EyeOff, Layers, MapPin, Route as RouteIcon, Satellite, Drafti
 import { Badge, Button, SeverityBadge } from '../ui';
 import { useAppStore } from '../../store/appStore';
 import { SCENARIOS, LAYERS } from '../../constants';
-import { getEdgeStates, ageOf, getIncidentModel } from '../../data/initialData';
+import { ageOf, getIncidentModel } from '../../data/initialData';
 import { SvgMap } from './SvgMap';
 import { GeoMap } from './GeoMap';
 import { RoutePanel } from './RoutePanel';
 import { ActiveIncidentsList } from './ActiveIncidentsList';
 import { AssetDetailPanel } from './AssetDetailPanel';
 import { VerificationQueueCard } from '../incidents/VerificationQueueCard';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, TASK_STATUS_COLOR, UTILITY_STATUS_COLOR, effectiveStatus, freshnessRecords } from '../../data/utilities';
 import { cn, getFlowBadgeClass } from '../../utils/helpers';
 import type { SIERItem } from '../../types';
 
@@ -108,11 +108,20 @@ export function MapTab() {
           {focusItem ? (
             <SelectedIncidentCard item={focusItem} time={time} onClose={() => { setFocusInc(null); selectItem(null); }} />
           ) : (
-            <SummaryCard items={items} time={time} />
+            <RailAccordion title="Ringkasan" defaultOpen>
+              <SummaryCard />
+            </RailAccordion>
           )}
-          <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
-          <VerificationQueueCard />
-          <ActiveIncidentsList onSelectIncident={id => { setFocusInc(id); }} />
+          <RailAccordion title="Kendala aktif" defaultOpen>
+            <RailTasksList />
+          </RailAccordion>
+          <RailAccordion title="Picu kejadian simulasi">
+            <ScenarioTriggerPanel addIncident={addIncident} autoSensor={autoSensor} toggleAutoSensor={toggleAutoSensor} />
+          </RailAccordion>
+          <RailAccordion title="Insiden simulasi (arsip)">
+            <ActiveIncidentsList onSelectIncident={id => { setFocusInc(id); }} />
+            <VerificationQueueCard />
+          </RailAccordion>
           <AssetDetailPanel />
           <RoutePanel />
         </div>
@@ -176,40 +185,58 @@ function SelectedIncidentCard({ item, time, onClose }: { item: SIERItem; time: n
   );
 }
 
-// ===== Ringkasan =====
-function SummaryCard({ items, time }: { items: ReturnType<typeof useAppStore.getState>['items']; time: number }) {
-  const assets = items.filter(item => item.kind === 'aset');
-  const incidents = items.filter(item => item.kind === 'inc' && item.flow !== 'Selesai');
-  const edgeStates = getEdgeStates(items, time);
-  const badAssets = assets.filter(item => item.flow !== 'Normal' && item.flow !== 'Selesai').length;
-  const statusCounts = {
-    Waspada: assets.filter(item => item.status === 'Waspada').length,
-    Gangguan: assets.filter(item => item.status === 'Gangguan').length,
-    Padam: assets.filter(item => item.status === 'Padam').length,
-  };
-  const staleCount = assets.filter(asset => ageOf(asset, time) > 15).length;
-  const closedRoads = Object.values(edgeStates).filter(status => status === 'tutup').length;
+// ===== Ringkasan & daftar tugas (satu sumber dengan badge/panel peta) =====
+function RailAccordion({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={defaultOpen} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <div className="border-t border-slate-100">{children}</div>
+    </details>
+  );
+}
+
+// Tiga angka dengan sumber tunggal yang sama dengan peta & Laporan.
+function SummaryCard() {
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const tugasAktif = utilityTasks.filter(t => t.status !== 'Selesai').length;
+  const asetBermasalah = ALL_MAP_POINTS.filter(p => effectiveStatus(p, utilityTasks) !== 'Normal').length;
+  const stale = freshnessRecords().filter(r => r.ageMin > 15).length;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
-      <div className="border-b border-slate-100 px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">Ringkasan kawasan</h2>
-        <p className="text-[11px] text-slate-500">Gambaran cepat kondisi saat ini</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 p-3">
-        <MiniMetric label="Aset bermasalah" value={`${badAssets}/${assets.length}`} tone={badAssets ? 'amber' : 'green'} />
-        <MiniMetric label="Kejadian aktif" value={String(incidents.length)} tone={incidents.length ? 'red' : 'green'} />
-        <MiniMetric label="Ruas ditutup" value={String(closedRoads)} tone={closedRoads ? 'red' : 'green'} />
-        <MiniMetric label="Data usang" value={`${staleCount}/${assets.length}`} tone={staleCount ? 'amber' : 'green'} />
-      </div>
-      <dl className="space-y-1.5 border-t border-slate-100 px-4 py-3">
-        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Aset dengan insiden aktif</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{badAssets} / {assets.length}</dd></div>
-        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Waspada / Gangguan / Padam</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{statusCounts.Waspada} / {statusCounts.Gangguan} / {statusCounts.Padam}</dd></div>
-        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Data usang (&gt; 15 menit)</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{staleCount} / {assets.length}</dd></div>
-        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Kejadian simulasi aktif</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{incidents.length}</dd></div>
-        <div className="flex items-baseline justify-between gap-3"><dt className="text-xs text-slate-500">Ruas ditutup</dt><dd className="text-xs font-semibold tabular-nums text-slate-800">{closedRoads}</dd></div>
-      </dl>
-    </article>
+    <div className="grid grid-cols-3 gap-2 p-3">
+      <MiniMetric label="Tugas aktif" value={String(tugasAktif)} tone={tugasAktif ? 'amber' : 'green'} />
+      <MiniMetric label="Aset bermasalah" value={String(asetBermasalah)} tone={asetBermasalah ? 'amber' : 'green'} />
+      <MiniMetric label="Data >15 mnt" value={String(stale)} tone={stale ? 'amber' : 'green'} />
+    </div>
+  );
+}
+
+// Daftar task terbuka yang sama dengan panel "Kendala aktif" di peta.
+function RailTasksList() {
+  const utilityTasks = useAppStore(s => s.utilityTasks);
+  const setUtilityFocus = useAppStore(s => s.setUtilityFocus);
+  const open = utilityTasks.filter(t => t.status !== 'Selesai');
+  if (!open.length) return <p className="px-4 py-4 text-xs text-slate-500">Semua tugas selesai.</p>;
+  return (
+    <ul className="divide-y divide-slate-100">
+      {open.map(t => (
+        <li key={t.id}>
+          <button
+            type="button"
+            onClick={() => setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() })}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition hover:bg-slate-50"
+          >
+            <span className="font-bold text-slate-800">{t.id}</span>
+            <span className="text-slate-500">{t.type}</span>
+            <span className="text-slate-500">PIC {t.pic}</span>
+            <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status === 'Baru' ? 'Terdeteksi' : t.status}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -369,11 +396,8 @@ function ScenarioTriggerPanel({ addIncident, autoSensor, toggleAutoSensor }: {
   ];
 
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,42,50,0.04)]">
-      <div className="border-b border-slate-100 px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">Picu kejadian simulasi</h2>
-        <p className="text-[11px] text-slate-500">Uji alur respons tanpa menunggu kejadian nyata</p>
-      </div>
+    <div>
+      <p className="px-4 pt-3 text-[11px] text-slate-500">Uji alur respons tanpa menunggu kejadian nyata</p>
       <div className="grid grid-cols-2 gap-2 p-3">
         {scenarios.map(scenario => (
           <Button key={scenario.id} variant="secondary" className={cn('h-auto flex-col items-start gap-0.5 px-2.5 py-2 text-left', scenario.color)} onClick={() => addIncident(scenario.id as keyof typeof SCENARIOS)}>
@@ -389,7 +413,7 @@ function ScenarioTriggerPanel({ addIncident, autoSensor, toggleAutoSensor }: {
           <span className="block text-[11px] leading-snug text-slate-500">{autoSensor ? 'Aktif — data diperbarui tiap 5 menit.' : 'Mati — data usang terus bertambah.'}</span>
         </span>
       </label>
-    </article>
+    </div>
   );
 }
 

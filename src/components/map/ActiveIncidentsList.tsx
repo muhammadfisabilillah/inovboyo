@@ -90,8 +90,8 @@ export function ActiveIncidentsList({ onSelectIncident }: { onSelectIncident?: (
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-rose-600" />
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Kendala aktif</h2>
-            <p className="text-[11px] text-slate-500">Kejadian &amp; aset bermasalah</p>
+            <h2 className="text-sm font-semibold text-slate-900">Insiden &amp; aset SIER09 lama</h2>
+            <p className="text-[11px] text-slate-500">Data arsip simulasi lama — Reset demo mengembalikan seed ini</p>
           </div>
         </div>
         <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold tabular-nums text-rose-700">{active.length}</span>
