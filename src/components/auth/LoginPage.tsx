@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { MapPin, Cctv, Route, FileText, ShieldCheck, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { MapPin, Cctv, Route, FileText, ShieldCheck, Eye, EyeOff, ArrowRight, ChevronRight } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { useAppStore } from '../../store/appStore';
@@ -15,7 +15,7 @@ const FEATURES = [
 
 // Statistik dummy untuk memperkuat kesan command center.
 const STATS = [
-  { value: '33', label: 'Titik terpantau' },
+  { value: '12', label: 'Aset terpantau' },
   { value: '8', label: 'Kamera + dashcam' },
   { value: '24/7', label: 'Monitoring' },
 ] as const;
@@ -68,8 +68,6 @@ export function LoginPage() {
           style={{ backgroundImage: 'linear-gradient(rgba(32,201,151,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(32,201,151,.09) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
         <div className="absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(32,201,151,.22), transparent 65%)' }} />
-        <div className="absolute -bottom-40 -right-24 w-[380px] h-[380px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(32,201,151,.16), transparent 65%)' }} />
         <div className="absolute bottom-0 right-0 w-[380px] h-[380px] rounded-full pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(11,110,120,.35), transparent 70%)' }} />
 
@@ -116,7 +114,7 @@ export function LoginPage() {
         <div className="relative max-w-xl w-full mx-auto lg:mx-0 mt-10">
           <div className="grid grid-cols-3 gap-3">
             {STATS.map(s => (
-              <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 transition hover:border-teal-200/30 hover:bg-white/[0.08]">
+              <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
                 <b className="block text-xl font-extrabold text-sier-tealLight">{s.value}</b>
                 <span className="text-[11px] text-[#8CA9B0]">{s.label}</span>
               </div>
@@ -141,9 +139,8 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-sier-border/70 shadow-[0_24px_60px_-18px_rgba(11,47,54,0.35)] overflow-hidden">
-            <div className="h-1.5 bg-gradient-to-r from-teal-300 via-emerald-300 to-sier-teal" aria-hidden="true" />
-            <div className="px-7 pt-6 pb-5 border-b border-sier-border/70">
+          <div className="bg-white rounded-2xl border border-sier-border/70 shadow-[0_18px_50px_-18px_rgba(11,47,54,0.28)]">
+            <div className="px-7 pt-7 pb-5 border-b border-sier-border/70">
               <h2 className="text-xl font-bold text-sier-dark tracking-tight">Masuk ke DASHCAM</h2>
               <p className="text-sm text-sier-gray mt-1">
                 Gunakan akun sesuai peran Anda. Hak akses mengikuti peran.
@@ -220,13 +217,13 @@ export function LoginPage() {
               <div className="bg-[#F4F6F8] border border-sier-border/60 rounded-xl p-3.5 text-xs">
                 <div className="font-semibold mb-2.5 flex items-center flex-wrap gap-1.5 text-sier-dark">
                   <span className="w-1.5 h-1.5 rounded-full bg-sier-teal animate-pulse" />
-                  AKUN DEMO — pilih peran untuk demo
-                  <span className="font-normal text-sier-gray">· sandi semua akun:</span>
+                  Akun demo
+                  <span className="font-normal text-sier-gray">· sandi semua:</span>
                   <code className="px-1.5 py-0.5 bg-sier-dark text-sier-tealLight rounded font-mono text-[11px]">sier2026</code>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="lg-demo-account" className="block text-[11px] font-semibold text-sier-dark mb-1">
-                    Pilih peran demo (Operator / PIC Teknik / PIC Keamanan) — terisi otomatis, lalu klik <b>Masuk</b>
+                    Akun demo — pilih untuk mengisi otomatis, lalu tekan <b>Masuk</b>
                   </label>
                   <select
                     id="lg-demo-account"
@@ -237,14 +234,28 @@ export function LoginPage() {
                     }}
                     className="w-full rounded-lg border border-sier-border bg-white px-2.5 py-2 text-xs text-sier-dark outline-none focus:border-sier-teal"
                   >
-                    <option value="" disabled>Pilih peran demo di sini…</option>
+                    <option value="" disabled>Pilih akun demo…</option>
                     {USERS.map(user => (
                       <option key={user.u} value={user.u}>{user.name} ({user.u}) — {user.ket}</option>
                     ))}
                   </select>
                 </div>
-                <p className="text-[11px] text-sier-gray text-center">
-                  Ganti peran kapan saja: klik <b>Keluar</b> di header, lalu pilih peran demo lagi di sini.
+                <div className="space-y-1">
+                  {USERS.map(user => (
+                    <div
+                      key={user.u}
+                      className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white hover:shadow-sm cursor-pointer transition-colors"
+                      onClick={() => fillDemoAccount(user)}
+                      title={`Klik untuk mengisi form · ${user.ket}`}
+                    >
+                      <code className="font-mono text-[11px] text-sier-teal font-semibold w-[84px] sm:w-[96px] flex-shrink-0">{user.u}</code>
+                      <span className="text-sier-dark font-medium flex-1 min-w-0 truncate hidden sm:block">{user.name}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-sier-gray/50 group-hover:text-sier-teal transition-colors hidden sm:block flex-shrink-0" />
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2.5 text-[11px] text-sier-gray text-center">
+                  Klik baris atau pilih dari dropdown untuk mengisi otomatis, lalu tekan <b>Masuk</b>.
                 </p>
               </div>
 
