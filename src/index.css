@@ -102,6 +102,15 @@ body {
   100% { transform: scale(1.35); opacity: 0; }
 }
 
+/* Hover pada marker peta riil: titik membesar sesaat sebagai highlight */
+.utility-dot {
+  transition: transform 0.12s ease;
+}
+
+.utility-dot:hover {
+  transform: scale(1.35);
+}
+
 /* Label permanen marker bermasalah di peta riil (kontras tinggi di citra satelit) */
 .utility-fault-label {
   background: #991B1B;

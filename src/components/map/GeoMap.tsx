@@ -23,11 +23,13 @@ const utilityIcon = (p: UtilityPoint, tasks: UtilityTask[]) => {
   const status = effectiveStatus(p, tasks);
   const color = UTILITY_STATUS_COLOR[status];
   const faulty = status === 'Gangguan' || status === 'Padam' || status === 'Offline';
-  const size = faulty ? 22 : 16;
+  // Normal: dot kecil tanpa inisial (industri sedikit lebih besar sbg referensi);
+  // faulty: besar + inisial + pulse (tetap).
+  const size = faulty ? 22 : p.layer === 'Bangunan' ? 12 : 10;
   const inner = `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;color:#fff">${meta.short}</span>`;
   const html = faulty
-    ? `<span class="utility-faulty" style="width:${size}px;height:${size}px;background:${meta.color};border:2.5px solid ${color};color:${color};font:700 9px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${inner}</span>`
-    : `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:${meta.color};border:2.5px solid ${color};font:700 8px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${inner}</span>`;
+    ? `<span class="utility-faulty utility-dot" style="width:${size}px;height:${size}px;background:${meta.color};border:2.5px solid ${color};color:${color};font:700 9px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.5)">${inner}</span>`
+    : `<span class="utility-dot" style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:${meta.color};border:2px solid ${color};box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>`;
   return L.divIcon({
     className: '',
     html,
