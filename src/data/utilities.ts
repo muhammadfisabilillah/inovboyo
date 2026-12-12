@@ -264,6 +264,51 @@ export const keyMetric = (pt: UtilityPoint): string =>
 export const isOverLimit = (pt: UtilityPoint): boolean =>
   !!pt.sampel && (pt.sampel.bod > pt.sampel.bodLimit || pt.sampel.cod > pt.sampel.codLimit);
 
+// === Bahasa sederhana untuk daftar Kendala aktif (rail & panel peta) ===
+// Satu kalimat per task; ID TSK-* tetap di storage/Laporan, di UI hanya teks kecil.
+const statusWord = (s: UtilityStatus): string => s.toLowerCase();
+
+export function plainProblem(task: UtilityTask): string {
+  // Task meter UA/UL: "K-13 · Listrik padam, 0 V"
+  const meter = METER_READINGS.find(m => task.id === `TSK-${m.id}`);
+  if (meter) {
+    return `${meter.kavling} · ${meter.jenis} ${statusWord(meter.status)}, ${formatMeterNilai(meter)}`;
+  }
+  // Industri turunan penyebab eksplisit: "K-09 · Air terdampak Pompa distribusi utama"
+  if (task.id.startsWith('TSK-T-')) {
+    const kav = task.sourceLabel.split(' · ')[0];
+    return `${kav} · ${task.type} terdampak Pompa distribusi utama`;
+  }
+  // IPAL: "IPAL kolam timur · BOD 41, melewati batas"
+  const ipal = IPAL_POINTS.find(p => p.id === task.sourceId);
+  if (ipal?.sampel) return `${task.sourceLabel} · BOD ${ipal.sampel.bod}, melewati batas`;
+  // Titik utilitas lain: label sumber + metrik kunci (strip keterangan kurung, koma desimal)
+  const pt = ALL_MAP_POINTS.find(p => p.id === task.sourceId);
+  if (pt?.metrics[0]) {
+    const v = pt.metrics[0][1].replace(/\s*\(.*\)$/, '').replace('.', ',');
+    return `${task.sourceLabel} · ${v}`;
+  }
+  return `${task.sourceLabel} · ${statusWord(task.faultStatus)}`;
+}
+
+// Siapa yang harus bertindak pada status ini (mengikuti gating store yang ada).
+export function giliranHint(task: UtilityTask): string {
+  switch (task.status) {
+    case 'Baru': return 'Menunggu operator memverifikasi';
+    case 'Ditugaskan': return `Menunggu PIC ${task.pic} mulai mengerjakan`;
+    case 'Dalam penanganan': return `Menunggu PIC ${task.pic} mengirim foto`;
+    case 'Menunggu verifikasi': return 'Menunggu operator menyetujui';
+    case 'Selesai': return 'Selesai';
+  }
+}
+
+// Apakah peran yang sedang masuk adalah yang boleh bertindak pada status ini?
+export function isMyTurn(task: UtilityTask, role: string | undefined): boolean {
+  if (task.status === 'Baru' || task.status === 'Menunggu verifikasi') return role === 'op';
+  if (task.status === 'Ditugaskan' || task.status === 'Dalam penanganan') return role === task.pic;
+  return false;
+}
+
 // === Fase 4: satu alur fault -> task untuk semua jenis aset ===
 // Titik/industri bermasalah otomatis menjadi task; PIC mengikuti titiknya
 // (Teknik = Air/Listrik/PJU, Keamanan = IPAL/CCTV — sudah di field `pic`).
