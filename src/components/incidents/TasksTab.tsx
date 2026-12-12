@@ -55,7 +55,7 @@ export function TasksTab() {
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
               {isPic
                 ? `Masuk sebagai ${user?.name}: tugas unit ${user?.role}. Mulai penanganan saat tiba, lalu kirim foto bukti untuk diverifikasi Command Center.`
-                : 'Pantau tugas seluruh unit. Hanya PIC unit yang ditugaskan dapat memperbarui dan menyelesaikan tugas.'}
+                : 'Pantau tugas seluruh unit. PIC unitnya memperbarui tugas; penyelesaian menunggu persetujuan operator setelah foto bukti.'}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">

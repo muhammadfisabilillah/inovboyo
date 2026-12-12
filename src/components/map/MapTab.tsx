@@ -101,7 +101,7 @@ export function MapTab() {
               <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
             )}
           </MapStage>
-          <MapLegend />
+          {!geoMode && <MapLegend />}
         </div>
 
         <div className="min-w-0 space-y-3">
