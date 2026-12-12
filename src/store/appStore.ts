@@ -518,12 +518,18 @@ export const useAppStore = create<AppState>()(
           return;
         }
         if (t.status !== 'Dalam penanganan') return;
-        set(state => ({
-          fixTargetId: null,
-          utilityTasks: state.utilityTasks.map(x => x.id === id ? {
-            ...x, status: 'Menunggu verifikasi', photo, note, safe, by: user.name, submitAt: time,
-          } : x),
-        }));
+        try {
+          set(state => ({
+            fixTargetId: null,
+            utilityTasks: state.utilityTasks.map(x => x.id === id ? {
+              ...x, status: 'Menunggu verifikasi', photo, note, safe, by: user.name, submitAt: time,
+            } : x),
+          }));
+        } catch {
+          // Penyimpanan browser penuh: foto tetap dipakai di sesi ini, hanya gagal disimpan persisten.
+          get().pushToast('Penyimpanan browser penuh — foto hanya tersimpan di sesi ini, tidak bisa di-refresh.', 'warning');
+          return;
+        }
         get().notify(`📷 ${user.name} mengirim foto perbaikan ${id}. Menunggu verifikasi Command Center.`, 'info');
       },
       approveUtilityTask: (id) => {

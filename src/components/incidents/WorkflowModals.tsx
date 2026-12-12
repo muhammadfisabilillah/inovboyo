@@ -40,6 +40,28 @@ function taskToItem(t: UtilityTask): SIERItem {
   } as unknown as SIERItem;
 }
 
+// Kecilkan foto bukti: maks 800px sisi terpanjang, JPEG kualitas 0.7.
+function resizePhoto(dataUrl: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { reject(new Error('canvas tidak tersedia')); return; }
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => reject(new Error('gambar tidak valid'));
+    img.src = dataUrl;
+  });
+}
+
 export function WorkflowModals() {
   const fixTargetId = useAppStore(s => s.fixTargetId);
   const reviewTargetId = useAppStore(s => s.reviewTargetId);
@@ -65,6 +87,7 @@ function FixModal() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [safe, setSafe] = useState(false);
+  const pushToast = useAppStore(s => s.pushToast);
 
   if (!item) return null;
 
@@ -72,7 +95,23 @@ function FixModal() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setPhoto(typeof reader.result === 'string' ? reader.result : null);
+    reader.onload = () => {
+      const raw = typeof reader.result === 'string' ? reader.result : null;
+      if (!raw) return;
+      // Kecilkan dulu (maks 800px, JPEG 0.7) agar tidak meluapkan localStorage.
+      resizePhoto(raw)
+        .then(resized => {
+          if (resized.length > 2_000_000) {
+            pushToast('Foto masih terlalu besar setelah dikecilkan. Coba gambar lain.', 'error');
+            return;
+          }
+          setPhoto(resized);
+        })
+        .catch(() => {
+          if (raw.length <= 2_000_000) setPhoto(raw);
+          else pushToast('Foto tidak dapat diproses. Coba gambar lain.', 'error');
+        });
+    };
     reader.readAsDataURL(file);
   };
 
