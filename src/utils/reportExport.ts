@@ -1,6 +1,6 @@
 import type { SIERItem } from '../types';
 import { formatTime } from '../data/initialData';
-import { ALL_MAP_POINTS, IPAL_POINTS, effectiveStatus, isOverLimit, utilityAgeMin, type UtilityTask } from '../data/utilities';
+import { ALL_MAP_POINTS, IPAL_POINTS, effectiveStatus, freshnessRecords, isOverLimit, utilityAgeMin, type UtilityTask } from '../data/utilities';
 
 export interface ReportSnapshot {
   items: SIERItem[];
@@ -55,11 +55,15 @@ function reportSummary(snapshot: ReportSnapshot) {
   const eff = ALL_MAP_POINTS.map(p => effectiveStatus(p, snapshot.utilityTasks));
   const cnt = (s: string) => eff.filter(x => x === s).length;
   const open = snapshot.utilityTasks.filter(t => t.status !== 'Selesai');
+  const fresh = freshnessRecords();
+  const stale = fresh.filter(r => r.ageMin > 15);
+  const oldest = fresh.reduce((m, r) => (r.ageMin > m.ageMin ? r : m), fresh[0]);
   const closedRoads = Object.values(snapshot.edgeStates).filter(status => status === 'tutup').length;
+  const industriCount = ALL_MAP_POINTS.filter(p => p.layer === 'Bangunan').length;
   return [
     ['Disusun pada', formatTime(snapshot.time)],
     ['Disusun oleh', snapshot.generatedBy || '-'],
-    ['Total titik peta', `${ALL_MAP_POINTS.length} (12 industri + ${ALL_MAP_POINTS.length - 12} utilitas)`],
+    ['Total titik peta', `${ALL_MAP_POINTS.length} (${industriCount} industri + ${ALL_MAP_POINTS.length - industriCount} utilitas)`],
     ['Normal', cnt('Normal')],
     ['Waspada', cnt('Waspada')],
     ['Gangguan', cnt('Gangguan')],
@@ -68,6 +72,7 @@ function reportSummary(snapshot: ReportSnapshot) {
     ['Tugas aktif', open.length],
     ['Tugas selesai', snapshot.utilityTasks.length - open.length],
     ['Tugas aktif per PIC', `Teknik ${open.filter(t => t.pic === 'Teknik').length} · Keamanan ${open.filter(t => t.pic === 'Keamanan').length}`],
+    ['Data lebih dari 15 menit', `${stale.length}, terlama ${oldest.id} ${oldest.ageMin} menit`],
     ...ipalSummaryRows(snapshot),
     ['Ruas ditutup', closedRoads],
     ['Rute asal', snapshot.routeFrom],

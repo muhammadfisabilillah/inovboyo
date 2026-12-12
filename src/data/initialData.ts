@@ -1,6 +1,6 @@
 import type { AssetItem, SIERItem, IncidentItem, IncidentType } from '../types';
 import { SCENARIOS, MAP_NODES, MAP_EDGES, EDGE_WEIGHTS, M_PER_PX } from '../constants';
-import { ALL_MAP_POINTS, IPAL_POINTS, effectiveStatus, isOverLimit, utilityAgeMin, type UtilityTask } from './utilities';
+import { ALL_MAP_POINTS, INDUSTRY_POINTS, IPAL_POINTS, UTILITY_POINTS, effectiveStatus, freshnessRecords, isOverLimit, type UtilityTask } from './utilities';
 
 export const SIER09_INITIAL: AssetItem[] = [
   { kind: 'aset', id: 'K-01', lok: 'K-01', jenis: 'Kavling', status: 'Normal', ins: false, age0: 8, pic: 'Bisnis', nama: 'PT Contoh A', kategori: 'Kavling', masalah: '-', flow: 'Normal', off: 0, sev: '-', conf: null, src: 'Data dummy SIER09', log: [], updAt: -8 },
@@ -170,7 +170,9 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
   const fmt = (v: number | null | undefined) => v == null ? '-' : formatTime(v);
   const eff = ALL_MAP_POINTS.map(p => effectiveStatus(p, tasks));
   const cnt = (s: string) => eff.filter(x => x === s).length;
-  const ages = ALL_MAP_POINTS.map(utilityAgeMin);
+  const fresh = freshnessRecords();
+  const stale = fresh.filter(r => r.ageMin > 15);
+  const oldest = fresh.reduce((m, r) => (r.ageMin > m.ageMin ? r : m), fresh[0]);
   const openTasks = tasks.filter(t => t.status !== 'Selesai');
   const doneTasks = tasks.filter(t => t.status === 'Selesai');
   const sorted = [...tasks].sort((a, b) => a.createdAt - b.createdAt);
@@ -181,10 +183,10 @@ export function buildReport(items: any[], time: number, routeFrom: string, route
   lines.push('DATA DUMMY/ILUSTRASI · bukan kondisi sebenarnya');
   lines.push('');
 
-  lines.push(`1. RINGKASAN TITIK PETA (${ALL_MAP_POINTS.length} titik: 12 industri + ${ALL_MAP_POINTS.length - 12} utilitas)`);
+  lines.push(`1. RINGKASAN TITIK PETA (${ALL_MAP_POINTS.length} titik: ${INDUSTRY_POINTS.length} industri + ${UTILITY_POINTS.length} utilitas)`);
   lines.push(`   Normal ${cnt('Normal')} · Waspada ${cnt('Waspada')} · Gangguan ${cnt('Gangguan')} · Padam ${cnt('Padam')} · Offline ${cnt('Offline')}`);
   lines.push(`   Tugas utilitas aktif: ${openTasks.length} dari ${tasks.length} (Teknik ${openTasks.filter(t => t.pic === 'Teknik').length} · Keamanan ${openTasks.filter(t => t.pic === 'Keamanan').length})`);
-  lines.push(`   Data diperbarui ≤ 15 menit: ${ages.filter(a => a <= 15).length}/${ages.length} · rata-rata ${formatPercent(ages.reduce((a, b) => a + b, 0) / Math.max(1, ages.length))} menit · terlama ${ages.length ? Math.max(...ages) : 0} menit`);
+  lines.push(`   Data lebih dari 15 menit: ${stale.length}, terlama ${oldest.id} ${oldest.ageMin} menit · rata-rata ${formatPercent(fresh.reduce((a, b) => a + b.ageMin, 0) / Math.max(1, fresh.length))} menit (${fresh.length} catatan)`);
   lines.push('');
 
   lines.push('2. KRONOLOGI KENDALA (tugas utilitas: terdeteksi / ditugaskan / dikerjakan / selesai)');

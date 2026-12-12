@@ -447,3 +447,13 @@ export const utilityAgeMin = (p: UtilityPoint): number => {
   for (const ch of p.id) h += ch.charCodeAt(0);
   return h % 13;
 };
+
+// Semua catatan kesegaran untuk laporan: titik peta + meter CSV (menit asli).
+export interface FreshnessRecord { id: string; ageMin: number }
+
+export function freshnessRecords(): FreshnessRecord[] {
+  return [
+    ...ALL_MAP_POINTS.map(p => ({ id: p.id, ageMin: utilityAgeMin(p) })),
+    ...METER_READINGS.map(m => ({ id: m.id, ageMin: m.menitSejakPembaruan })),
+  ];
+}
