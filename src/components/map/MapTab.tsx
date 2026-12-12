@@ -101,7 +101,7 @@ export function MapTab() {
               <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
             )}
           </MapStage>
-          <MapLegend />
+          {!geoMode && <MapLegend />}
         </div>
 
         <div className="min-w-0 space-y-3">
@@ -207,7 +207,10 @@ function SummaryCard() {
 
   return (
     <div className="grid grid-cols-3 gap-2 p-3">
-      <MiniMetric label="Tugas aktif" value={String(tugasAktif)} tone={tugasAktif ? 'amber' : 'green'} />
+      <div className="rounded-lg bg-teal-50/80 px-3 py-2 text-center ring-1 ring-teal-200/70">
+        <p className="text-[10px] font-semibold text-teal-800">Tugas aktif</p>
+        <p className="mt-0.5 text-2xl font-bold tabular-nums text-teal-900">{tugasAktif}</p>
+      </div>
       <MiniMetric label="Titik bermasalah" value={`${asetBermasalah} dari ${ALL_MAP_POINTS.length} titik`} tone={asetBermasalah ? 'amber' : 'green'} />
       <MiniMetric label="Data >15 mnt" value={String(stale)} tone={stale ? 'amber' : 'green'} />
     </div>
@@ -315,8 +318,8 @@ function MapToolbar({
       {/* Debug: label titik + baca koordinat klik (untuk kalibrasi marker) */}
       {geoMode && (
         <>
-          <ToggleChip active={debugMode} onClick={() => setDebugMode(!debugMode)} icon={<Bug className="h-3.5 w-3.5" />} label="Debug" />
-          <ToggleChip active={labelMode} onClick={() => setLabelMode(!labelMode)} icon={<Tag className="h-3.5 w-3.5" />} label="Label" />
+          <ToggleChip small active={debugMode} onClick={() => setDebugMode(!debugMode)} icon={<Bug className="h-3.5 w-3.5" />} label="Debug" />
+          <ToggleChip small active={labelMode} onClick={() => setLabelMode(!labelMode)} icon={<Tag className="h-3.5 w-3.5" />} label="Label" />
         </>
       )}
       <span className="ml-auto hidden text-[11px] text-slate-400 sm:block">Klik ikon kejadian atau aset untuk detail</span>
@@ -335,14 +338,15 @@ function MapToolbar({
   );
 }
 
-function ToggleChip({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+function ToggleChip({ active, onClick, icon, label, small = false }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; small?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition',
+        'inline-flex items-center gap-1.5 rounded-lg border font-semibold transition',
+        small ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs',
         active ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800',
       )}
     >
