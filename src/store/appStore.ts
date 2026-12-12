@@ -580,6 +580,8 @@ export const useAppStore = create<AppState>()(
           fixTargetId: null,
           reviewTargetId: null,
           woSeq: 1,
+          time: INITIAL_TIME,
+          speed: 1,
           items: SIER09_INITIAL.map(x => ({ ...x, log: [...x.log] })) as SIERItem[],
         });
         get().notify('Demo dikembalikan ke kondisi awal (semua tugas Baru, TG-001 hilang).', 'warning');
