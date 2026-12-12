@@ -31,7 +31,7 @@ export function ReportDownloadButtons({ snapshot, onExported, onError, className
   return (
     <div className={cn('flex flex-wrap gap-2', className)}>
       <Button onClick={() => run('pdf')} variant="primary" loading={busy === 'pdf'} disabled={busy !== null}>Unduh PDF</Button>
-      <Button onClick={() => run('excel')} variant="success" loading={busy === 'excel'} disabled={busy !== null}>Unduh Excel</Button>
+      <Button onClick={() => run('excel')} variant="secondary" loading={busy === 'excel'} disabled={busy !== null}>Unduh Excel</Button>
     </div>
   );
 }
