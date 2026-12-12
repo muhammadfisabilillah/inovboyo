@@ -103,7 +103,12 @@ interface AppState {
 
   // Tugas utilitas (Fase 4 — satu alur fault->task; tersimpan di browser)
   utilityTasks: UtilityTask[];
-  advanceUtilityTask: (id: string) => void;
+  advanceUtilityTask: (id: string) => void; // TODO checkpoint: diganti aksi tergating di bawah (dipakai UI sampai commit berikutnya)
+  verifyUtilityTask: (id: string) => void;
+  startUtilityTask: (id: string) => void;
+  finishUtilityTask: (id: string, photo: string, note: string, safe: boolean) => void;
+  approveUtilityTask: (id: string) => void;
+  rejectUtilityTask: (id: string, reason: string) => void;
   resetUtilityTasks: () => void;
   utilityFocus: { id: string; lat: number; lon: number; nonce: number } | null;
   setUtilityFocus: (f: { id: string; lat: number; lon: number; nonce: number } | null) => void;
@@ -474,8 +479,9 @@ export const useAppStore = create<AppState>()(
         get().notify('Daftar industri dikembalikan ke data awal.', 'info');
       },
 
-      // Tugas utilitas — diturunkan dari titik bermasalah (utilities.ts), lalu
-      // statusnya digeser satu langkah per klik tombol; Selesai = aset pulih.
+      // Tugas utilitas — alur yang SAMA dengan kejadian lama (verifyItem dkk):
+      // operator verifikasi & setujui/tolak; PIC unit sendiri mulai & kirim foto.
+      // Selesai hanya lewat approve operator -> aset pulih di semua tampilan.
       utilityTasks: deriveUtilityTasks(),
       advanceUtilityTask: (id) => {
         const task = get().utilityTasks.find(t => t.id === id);
@@ -489,7 +495,7 @@ export const useAppStore = create<AppState>()(
             ...t,
             status: next,
             ...(next === 'Ditugaskan' ? { assignedAt: now } : {}),
-            ...(next === 'Dikerjakan' ? { startedAt: now } : {}),
+            ...(next === 'Dalam penanganan' ? { startedAt: now } : {}),
             ...(next === 'Selesai' ? { doneAt: now } : {}),
           } : t),
         }));
@@ -499,6 +505,86 @@ export const useAppStore = create<AppState>()(
             : `${task.id} → ${next} (PIC ${task.pic}).`,
           next === 'Selesai' ? 'success' : 'info',
         );
+      },
+      verifyUtilityTask: (id) => {
+        const { utilityTasks, user, time } = get();
+        const t = utilityTasks.find(x => x.id === id);
+        if (!t) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Ruang Kontrol yang dapat memverifikasi. Keluar lalu masuk sebagai "operator".', 'error');
+          return;
+        }
+        if (t.status !== 'Baru') return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(x => x.id === id ? { ...x, status: 'Ditugaskan', assignedAt: time } : x),
+        }));
+        get().notify(`✔ Terverifikasi. Tugas ${id} dikirim ke PIC ${t.pic}.`, 'success');
+      },
+      startUtilityTask: (id) => {
+        const { utilityTasks, user, time } = get();
+        const t = utilityTasks.find(x => x.id === id);
+        if (!t) return;
+        if (!user || user.role !== t.pic) {
+          get().pushToast(`Hanya PIC ${t.pic} yang dapat menangani tugas ini. Keluar lalu masuk sebagai "pic.${t.pic.toLowerCase()}".`, 'error');
+          return;
+        }
+        if (t.status !== 'Ditugaskan') return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(x => x.id === id ? { ...x, status: 'Dalam penanganan', startedAt: time } : x),
+        }));
+      },
+      finishUtilityTask: (id, photo, note, safe) => {
+        const { utilityTasks, user, time } = get();
+        const t = utilityTasks.find(x => x.id === id);
+        if (!t) return;
+        if (!user || user.role !== t.pic) {
+          get().pushToast(`Hanya PIC ${t.pic} yang dapat mengirim foto perbaikan.`, 'error');
+          return;
+        }
+        if (t.status !== 'Dalam penanganan') return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(x => x.id === id ? {
+            ...x, status: 'Menunggu verifikasi', photo, note, safe, by: user.name, submitAt: time,
+          } : x),
+        }));
+        get().notify(`📷 ${user.name} mengirim foto perbaikan ${id}. Menunggu verifikasi Command Center.`, 'info');
+      },
+      approveUtilityTask: (id) => {
+        const { utilityTasks, user, time } = get();
+        const t = utilityTasks.find(x => x.id === id);
+        if (!t) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Command Center yang dapat menyetujui perbaikan.', 'error');
+          return;
+        }
+        if (t.status !== 'Menunggu verifikasi') return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(x => x.id === id ? {
+            ...x, status: 'Selesai', doneAt: time, closedAt: time, approvedBy: user.name,
+          } : x),
+        }));
+        get().notify(`✔ ${id} disetujui Command Center. Status ${t.sourceLabel} kembali Normal.`, 'success');
+      },
+      rejectUtilityTask: (id, reason) => {
+        const { utilityTasks, user } = get();
+        const t = utilityTasks.find(x => x.id === id);
+        if (!t) return;
+        if (!user || user.role !== 'op') {
+          get().pushToast('Hanya Operator Command Center yang dapat menolak perbaikan.', 'error');
+          return;
+        }
+        const r = reason.trim();
+        if (!r) {
+          get().pushToast('Tulis alasan penolakan agar PIC tahu apa yang harus diperbaiki.', 'error');
+          return;
+        }
+        if (t.status !== 'Menunggu verifikasi') return;
+        set(state => ({
+          utilityTasks: state.utilityTasks.map(x => x.id === id ? {
+            ...x, status: 'Dalam penanganan', rejects: (x.rejects || 0) + 1, rejectReason: r,
+          } : x),
+        }));
+        get().notify(`✖ ${id} ditolak Command Center: ${r} · tugas dikembalikan ke PIC ${t.pic}`, 'error');
       },
       resetUtilityTasks: () => {
         set({ utilityTasks: deriveUtilityTasks(), focusedTaskId: null });
@@ -511,6 +597,18 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'dashcam-sier-store',
+      // v1: status task lama 'Dikerjakan' -> 'Dalam penanganan' (alur disamakan).
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = persistedState as { utilityTasks?: UtilityTask[] };
+        if (Array.isArray(state?.utilityTasks)) {
+          state.utilityTasks = state.utilityTasks.map(t => ({
+            ...t,
+            status: (t.status as string) === 'Dikerjakan' ? 'Dalam penanganan' as TaskStatus : t.status,
+          }));
+        }
+        return state;
+      },
       partialize: (state) => ({
         user: state.user,
         isLoggedIn: state.isLoggedIn,

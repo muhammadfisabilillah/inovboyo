@@ -267,7 +267,7 @@ export const isOverLimit = (pt: UtilityPoint): boolean =>
 // === Fase 4: satu alur fault -> task untuk semua jenis aset ===
 // Titik/industri bermasalah otomatis menjadi task; PIC mengikuti titiknya
 // (Teknik = Air/Listrik/PJU, Keamanan = IPAL/CCTV — sudah di field `pic`).
-export type TaskStatus = 'Baru' | 'Ditugaskan' | 'Dikerjakan' | 'Selesai';
+export type TaskStatus = 'Baru' | 'Ditugaskan' | 'Dalam penanganan' | 'Menunggu verifikasi' | 'Selesai';
 
 export interface UtilityTask {
   id: string;
@@ -286,16 +286,27 @@ export interface UtilityTask {
   assignedAt?: number | null;
   startedAt?: number | null;
   doneAt?: number | null;
+  // Bukti perbaikan (diisi PIC saat kirim foto; disetujui operator)
+  photo?: string | null;
+  note?: string;
+  safe?: boolean;
+  by?: string;
+  submitAt?: number | null;
+  approvedBy?: string | null;
+  closedAt?: number | null;
+  rejects?: number;
+  rejectReason?: string;
   lat: number;
   lon: number;
 }
 
-export const TASK_STATUS_ORDER: TaskStatus[] = ['Baru', 'Ditugaskan', 'Dikerjakan', 'Selesai'];
+export const TASK_STATUS_ORDER: TaskStatus[] = ['Baru', 'Ditugaskan', 'Dalam penanganan', 'Menunggu verifikasi', 'Selesai'];
 
 export const TASK_STATUS_COLOR: Record<TaskStatus, string> = {
   Baru: '#C92A2A',
   Ditugaskan: '#E67700',
-  Dikerjakan: '#1971C2',
+  'Dalam penanganan': '#1971C2',
+  'Menunggu verifikasi': '#6741D9',
   Selesai: '#2F9E44',
 };
 

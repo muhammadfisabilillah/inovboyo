@@ -10,7 +10,8 @@ import { ActionButtons } from './ActionButtons';
 const NEXT_TASK_LABEL: Record<TaskStatus, string> = {
   Baru: 'Tugaskan',
   Ditugaskan: 'Kerjakan',
-  Dikerjakan: 'Selesaikan',
+  'Dalam penanganan': 'Unggah foto',
+  'Menunggu verifikasi': 'Verifikasi',
   Selesai: 'Selesai',
 };
 
