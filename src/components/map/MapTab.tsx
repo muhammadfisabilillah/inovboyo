@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bug, Eye, EyeOff, Layers, MapPin, Route as RouteIcon, Satellite, DraftingCompass } from 'lucide-react';
+import { Bug, Eye, EyeOff, Layers, MapPin, Route as RouteIcon, Satellite, DraftingCompass, Tag } from 'lucide-react';
 import { Badge, Button, SeverityBadge } from '../ui';
 import { useAppStore } from '../../store/appStore';
 import { SCENARIOS, LAYERS } from '../../constants';
@@ -37,6 +37,7 @@ export function MapTab() {
   }
   // Debug peta riil: label tiap titik + baca koordinat klik.
   const [debugMode, setDebugMode] = useState(false);
+  const [labelMode, setLabelMode] = useState(false);
   // Saat sebuah kejadian dipilih, panel detail khusus kejadian tampil di atas status aset.
   const [focusInc, setFocusInc] = useState<string | null>(null);
 
@@ -90,10 +91,12 @@ export function MapTab() {
             setGeoMode={setGeoMode}
             debugMode={debugMode}
             setDebugMode={setDebugMode}
+            labelMode={labelMode}
+            setLabelMode={setLabelMode}
           />
           <MapStage focusItem={focusItem} geoMode={geoMode}>
             {geoMode ? (
-              <GeoMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} debugMode={debugMode} />
+              <GeoMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} debugMode={debugMode} labelMode={labelMode} />
             ) : (
               <SvgMap items={items} time={time} selectedId={selectedId} selectItem={onMapClick} layers={effectiveLayers} routeFrom={routeFrom} routeTo={routeTo} />
             )}
@@ -212,7 +215,7 @@ function SummaryCard({ items, time }: { items: ReturnType<typeof useAppStore.get
 
 // ===== Toolbar peta + lapisan =====
 function MapToolbar({
-  layers, setLayers, showAssetCards, setShowAssetCards, showRoute, setShowRoute, geoMode, setGeoMode, debugMode, setDebugMode,
+  layers, setLayers, showAssetCards, setShowAssetCards, showRoute, setShowRoute, geoMode, setGeoMode, debugMode, setDebugMode, labelMode, setLabelMode,
 }: {
   layers: LayerState;
   setLayers: (value: LayerState) => void;
@@ -224,6 +227,8 @@ function MapToolbar({
   setGeoMode: (value: boolean) => void;
   debugMode: boolean;
   setDebugMode: (value: boolean) => void;
+  labelMode: boolean;
+  setLabelMode: (value: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   // Tombol status aset & rute memakai state sendiri; sisanya dari LAYERS.
@@ -282,7 +287,10 @@ function MapToolbar({
       <ToggleChip active={showRoute} onClick={() => setShowRoute(!showRoute)} icon={<RouteIcon className="h-3.5 w-3.5" />} label="Rute" />
       {/* Debug: label titik + baca koordinat klik (untuk kalibrasi marker) */}
       {geoMode && (
-        <ToggleChip active={debugMode} onClick={() => setDebugMode(!debugMode)} icon={<Bug className="h-3.5 w-3.5" />} label="Debug" />
+        <>
+          <ToggleChip active={debugMode} onClick={() => setDebugMode(!debugMode)} icon={<Bug className="h-3.5 w-3.5" />} label="Debug" />
+          <ToggleChip active={labelMode} onClick={() => setLabelMode(!labelMode)} icon={<Tag className="h-3.5 w-3.5" />} label="Label" />
+        </>
       )}
       <span className="ml-auto hidden text-[11px] text-slate-400 sm:block">Klik ikon kejadian atau aset untuk detail</span>
       {open && (

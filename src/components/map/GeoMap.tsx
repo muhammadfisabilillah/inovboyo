@@ -6,7 +6,7 @@ import { SEGMENT_GEOM } from '../../data/segmentGeometry';
 import { MAP_NODE_COORDS, SCENARIO_COORDS, MAP_CENTER, MAP_BOUNDS } from '../../utils/mapGeo';
 import { geoRoute } from '../../utils/geoRoute';
 import { osrmRoute } from '../../utils/osrmRoute';
-import { ALL_MAP_POINTS, LAYER_META, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, kavlingOf, meterEffectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
+import { ALL_MAP_POINTS, LAYER_META, TASK_STATUS_COLOR, UTILITY_STATUS_COLOR, effectiveStatus, industriServedByPoint, isOverLimit, kavlingOf, meterEffectiveStatus, taskIdForPoint, type TaskStatus, type UtilityLayer, type UtilityPoint, type UtilityTask } from '../../data/utilities';
 import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import { useAppStore } from '../../store/appStore';
 import type { SIERItem } from '../../types';
@@ -35,6 +35,29 @@ const utilityIcon = (p: UtilityPoint, tasks: UtilityTask[]) => {
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
   });
+};
+
+// Label pendek permanen untuk marker bermasalah (hilang bila tugas Selesai).
+const faultLabel = (p: UtilityPoint, tasks: UtilityTask[]): string | null => {
+  const status = effectiveStatus(p, tasks);
+  if (status === 'Normal') return null;
+  if (p.sampel && isOverLimit(p)) return `${p.id} · BOD ${p.sampel.bod}`;
+  if (p.layer === 'Bangunan') {
+    const kav = kavlingOf(p);
+    const ma = meterReading(kav, 'Air');
+    const ml = meterReading(kav, 'Listrik');
+    if (ma && ml) {
+      const ea = meterEffectiveStatus(p, 'Air', tasks);
+      const el = meterEffectiveStatus(p, 'Listrik', tasks);
+      const rank = (s: string) => (s === 'Padam' || s === 'Offline' ? 3 : s === 'Gangguan' ? 2 : s === 'Waspada' ? 1 : 0);
+      if (ea !== 'Normal' && rank(ea) >= rank(el)) return `${kav} · Air ${formatMeterNilai(ma)}`;
+      if (el !== 'Normal') return `${kav} · Listrik ${formatMeterNilai(ml)}`;
+      return `${kav} · ${status}`;
+    }
+    const t = tasks.find(x => x.sourceKind === 'industry' && x.industryId === p.id && x.status !== 'Selesai');
+    return `${kav} · ${t ? `${t.type} ${t.faultStatus}` : status}`;
+  }
+  return `${p.id} · ${status}`;
 };
 
 // Popup: judul, status efektif (pulih bila tugasnya Selesai), metrik, PIC, tombol tugas.
@@ -94,6 +117,7 @@ interface GeoMapProps {
   routeFrom: string;
   routeTo: string;
   debugMode?: boolean;
+  labelMode?: boolean;
 }
 
 const on = (layers: Record<string, boolean>, id: string) => layers[id] !== false;
@@ -121,15 +145,18 @@ const incidentIcon = (emoji: string, isNew: boolean, selected: boolean) =>
     iconAnchor: [15, 15],
   });
 
-export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo, debugMode = false }: GeoMapProps) {
+export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom, routeTo, debugMode = false, labelMode = false }: GeoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const debugRef = useRef<L.LayerGroup | null>(null);
+  const labelRef = useRef<L.LayerGroup | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
   const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
   const utilityMarkerRefs = useRef<Record<string, L.Marker>>({});
   const utilityTasks = useAppStore(s => s.utilityTasks);
   const utilityFocus = useAppStore(s => s.utilityFocus);
+  const openTasks = utilityTasks.filter(t => t.status !== 'Selesai');
   const [clicked, setClicked] = useState<{ lat: number; lon: number } | null>(null);
 
   // Inisialisasi peta satelit sekali, dibatasi ke area SIER.
@@ -155,6 +182,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     debugRef.current = L.layerGroup().addTo(map);
+    labelRef.current = L.layerGroup().addTo(map);
     // Layer group tersendiri untuk tiap lapisan utilitas.
     UTILITY_LAYERS.forEach(id => {
       utilityRefs.current[id] = L.layerGroup().addTo(map);
@@ -165,6 +193,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       mapRef.current = null;
       layerRef.current = null;
       debugRef.current = null;
+      labelRef.current = null;
       utilityRefs.current = {};
     };
   }, []);
@@ -265,8 +294,14 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       group.clearLayers();
       ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => {
         const marker = L.marker([p.lat, p.lon], { icon: utilityIcon(p, utilityTasks) })
-          .bindPopup(utilityPopup(p, utilityTasks), { closeButton: true })
-          .bindTooltip(`${p.label} · ${effectiveStatus(p, utilityTasks)}`, { direction: 'top' })
+          .bindPopup(utilityPopup(p, utilityTasks), { closeButton: true });
+        const fl = faultLabel(p, utilityTasks);
+        if (fl) {
+          marker.bindTooltip(fl, { permanent: true, direction: 'right', offset: [12, 0], className: 'utility-fault-label', interactive: false });
+        } else {
+          marker.bindTooltip(`${p.label} · ${effectiveStatus(p, utilityTasks)}`, { direction: 'top' });
+        }
+        marker
           .on('popupopen', () => {
             const el = marker.getPopup()?.getElement();
             const btn = el?.querySelector<HTMLButtonElement>('[data-task-id]');
@@ -281,6 +316,29 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       if (!isOn) group.addTo(map);
     });
   }, [layers, utilityTasks]);
+
+  // Toggle "Label": ID semua marker pada lapisan yang sedang tampil
+  // (gaya label debug dipinjam ulang), nonaktif secara default.
+  useEffect(() => {
+    const group = labelRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!labelMode) return;
+    ALL_MAP_POINTS.filter(p => on(layers, p.layer)).forEach(p => {
+      const text = p.layer === 'Bangunan' ? kavlingOf(p) : p.id;
+      const el = document.createElement('div');
+      el.style.cssText = 'display:flex;flex-direction:column;align-items:center;pointer-events:none';
+      el.innerHTML =
+        `<span style="font:700 10px/1 Inter,system-ui,sans-serif;color:#102C35;background:#FDE047;padding:1px 4px;border-radius:3px;border:1px solid #102C35;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)">${text}</span>` +
+        `<span style="width:2px;height:8px;background:#102C35"></span>` +
+        `<span style="width:6px;height:6px;border-radius:50%;background:#102C35;border:1.5px solid #fff"></span>`;
+      L.marker([p.lat, p.lon], {
+        icon: L.divIcon({ className: '', html: el, iconSize: [0, 0], iconAnchor: [0, 26] }),
+        interactive: false,
+        zIndexOffset: 800,
+      }).addTo(group);
+    });
+  }, [labelMode, layers]);
 
   // Fokus dari tombol "Lihat di peta" (tab Tugas): geser peta & buka popup.
   useEffect(() => {
@@ -432,13 +490,45 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
       {/* Info usia data (sama semantik dengan peta skematik) */}
       <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-lg bg-white/92 px-3 py-2 text-right shadow-md">
         <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">Peta satelit</p>
-        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {utilityTasks.filter(t => t.status !== 'Selesai').length} tugas aktif</p>
+        <p className="text-[10px] text-slate-600">{items.filter(x => x.kind === 'aset').length} aset · {openTasks.length} tugas aktif</p>
         {routeSrc === 'perkiraan' && (
           <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">Rute perkiraan — jalan tidak tersambung</p>
         )}
         {routeSrc === 'lokal' && (
           <p className="mt-1 text-[9px] text-slate-400">rute: graf OSM lokal (offline)</p>
         )}
+      </div>
+      {/* Panel kendala aktif: satu baris per tugas terbuka, klik = pusat & popup */}
+      <div className={`absolute right-3 z-[400] w-[248px] rounded-lg bg-white/95 shadow-md ${debugMode ? 'bottom-16' : 'bottom-3'}`}>
+        <button
+          type="button"
+          onClick={() => setPanelOpen(v => !v)}
+          aria-expanded={panelOpen}
+          className="flex w-full items-center justify-between px-3 py-2 text-left"
+        >
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-600">Kendala aktif ({openTasks.length})</span>
+          <span className="text-xs text-slate-400" aria-hidden="true">{panelOpen ? '▾' : '▸'}</span>
+        </button>
+        {panelOpen && (openTasks.length === 0 ? (
+          <p className="px-3 pb-2 text-[11px] text-slate-500">Semua tugas selesai</p>
+        ) : (
+          <ul className="max-h-44 overflow-y-auto pb-1">
+            {openTasks.map(t => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => useAppStore.getState().setUtilityFocus({ id: t.mapId, lat: t.lat, lon: t.lon, nonce: Date.now() })}
+                  className="flex w-full items-center gap-2 px-3 py-1 text-left text-[11px] transition hover:bg-slate-50"
+                >
+                  <span className="font-bold text-slate-800">{t.id}</span>
+                  <span className="text-slate-500">{t.type}</span>
+                  <span className="text-slate-500">PIC {t.pic}</span>
+                  <span className="ml-auto rounded-full px-1.5 py-px text-[9px] font-bold text-white" style={{ background: TASK_STATUS_COLOR[t.status] }}>{t.status}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
       </div>
       {/* Debug mode: koordinat titik yang diklik */}
       {debugMode && (
