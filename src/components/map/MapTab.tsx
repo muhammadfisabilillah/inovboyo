@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bug, Eye, EyeOff, Layers, MapPin, Route as RouteIcon, Satellite, DraftingCompass, Tag } from 'lucide-react';
 import { Badge, Button, SeverityBadge } from '../ui';
 import { useAppStore } from '../../store/appStore';
@@ -41,13 +41,15 @@ export function MapTab() {
   // Saat sebuah kejadian dipilih, panel detail khusus kejadian tampil di atas status aset.
   const [focusInc, setFocusInc] = useState<string | null>(null);
 
-  if (activeTab !== 't-peta') return null;
-
-  const effectiveLayers: LayerState = {
+  // Memoized: identitas objek stabil antar tick jam simulasi, agar GeoMap
+  // tidak me-rebuild layer (dan menutup popup) setiap detik.
+  const effectiveLayers: LayerState = useMemo(() => ({
     ...layers,
     'Kartu status SIER09': layers['Kartu status SIER09'] !== false && showAssetCards,
     'lyr-route': layers['lyr-route'] !== false && (showRoute || !!selectedId),
-  };
+  }), [layers, showAssetCards, showRoute, selectedId]);
+
+  if (activeTab !== 't-peta') return null;
 
   const onMapClick = (id: string | null) => {
     selectItem(id);

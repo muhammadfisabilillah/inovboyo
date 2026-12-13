@@ -155,6 +155,9 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   const [panelOpen, setPanelOpen] = useState(false);
   const utilityRefs = useRef<Partial<Record<UtilityLayer, L.LayerGroup>>>({});
   const utilityMarkerRefs = useRef<Record<string, L.Marker>>({});
+  const mainSigRef = useRef('');
+  const utilSigRef = useRef('');
+  const openPopupIdRef = useRef<string | null>(null);
   const utilityTasks = useAppStore(s => s.utilityTasks);
   const utilityFocus = useAppStore(s => s.utilityFocus);
   const openTasks = utilityTasks.filter(t => t.status !== 'Selesai');
@@ -201,11 +204,21 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
 
   const edgeStates = useMemo(() => getEdgeStates(items, time), [items, time]);
 
-  // Gambar ulang marker setiap data berubah.
+  // Gambar ulang marker hanya bila isi gambar benar-benar berubah —
+  // tick jam simulasi saja tidak boleh me-rebuild (popup harus tetap).
   useEffect(() => {
     const map = mapRef.current;
     const group = layerRef.current;
     if (!map || !group) return;
+    const sig = [
+      JSON.stringify(edgeStates), selectedId, routeFrom, routeTo,
+      on(layers, 'lyr-traffic'), on(layers, 'lyr-inc'), on(layers, 'lyr-aset'),
+      items.filter(x => x.kind === 'aset').map(x => `${x.id}:${x.status}:${x.flow}`).join(','),
+      items.filter((x): x is Extract<SIERItem, { kind: 'inc' }> => x.kind === 'inc')
+        .map(x => `${x.id}:${x.flow}:${getIncidentModel(x, time).lv}`).join(','),
+    ].join('|');
+    if (sig === mainSigRef.current) return;
+    mainSigRef.current = sig;
     group.clearLayers();
 
     // Ruas jalan: geometri jalan asli (pra-kompute via OSRM, statis) dengan
@@ -282,13 +295,23 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    // Lewati rebuild bila himpunan lapisan & status task tidak berubah;
+    // ingat popup yang terbuka agar bisa dibuka ulang setelah rebuild sah.
+    const sig = UTILITY_LAYERS.map(id => (on(layers, id) ? '1' : '0')).join('')
+      + '|' + utilityTasks.map(t => `${t.id}:${t.status}`).join(',');
+    if (sig === utilSigRef.current) return;
+    utilSigRef.current = sig;
+    const reopenId = openPopupIdRef.current;
     UTILITY_LAYERS.forEach(id => {
       const group = utilityRefs.current[id];
       if (!group) return;
       const shouldShow = on(layers, id);
       const isOn = map.hasLayer(group);
       if (!shouldShow) {
-        ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => { delete utilityMarkerRefs.current[p.id]; });
+        ALL_MAP_POINTS.filter(p => p.layer === id).forEach(p => {
+          delete utilityMarkerRefs.current[p.id];
+          if (openPopupIdRef.current === p.id) openPopupIdRef.current = null;
+        });
         if (isOn) map.removeLayer(group);
         return;
       }
@@ -304,6 +327,7 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
         }
         marker
           .on('popupopen', () => {
+            openPopupIdRef.current = p.id;
             const el = marker.getPopup()?.getElement();
             const btn = el?.querySelector<HTMLButtonElement>('[data-task-id]');
             if (btn && !btn.dataset.bound) {
@@ -311,11 +335,19 @@ export function GeoMap({ items, time, selectedId, selectItem, layers, routeFrom,
               btn.addEventListener('click', () => useAppStore.getState().showUtilityTask(btn.dataset.taskId || ''));
             }
           })
+          .on('popupclose', () => {
+            if (openPopupIdRef.current === p.id) openPopupIdRef.current = null;
+          })
           .addTo(group);
         utilityMarkerRefs.current[p.id] = marker;
       });
       if (!isOn) group.addTo(map);
     });
+    // Buka ulang popup yang sedang terbuka sebelum rebuild, bila markernya masih ada.
+    if (reopenId) {
+      const m = utilityMarkerRefs.current[reopenId];
+      if (m) m.openPopup();
+    }
   }, [layers, utilityTasks]);
 
   // Toggle "Label": ID semua marker pada lapisan yang sedang tampil
