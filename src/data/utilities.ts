@@ -320,6 +320,22 @@ export const TASK_STEP_LABELS: Record<TaskStatus, string> = {
 
 export const taskStepIndex = (t: UtilityTask): number => TASK_STATUS_ORDER.indexOf(t.status);
 
+// === SLA PIC 1,5 jam (basis jam simulasi agar terlihat saat demo) ===
+export const SLA_MINUTES = 90;
+
+export function slaRemainingMin(assignedAt: number | null | undefined, now: number): number | null {
+  return assignedAt == null ? null : SLA_MINUTES - (now - assignedAt);
+}
+
+export function slaLabel(status: string, assignedAt: number | null | undefined, now: number): string {
+  if (assignedAt == null || status === 'Baru') return '—';
+  if (status === 'Menunggu verifikasi') return 'foto terkirim';
+  if (status === 'Selesai') return '✓ selesai';
+  const rem = SLA_MINUTES - (now - assignedAt);
+  const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}j ${m % 60} mnt` : `${m} mnt`);
+  return rem > 0 ? `sisa ${fmt(rem)}` : `lewat ${fmt(-rem)}`;
+}
+
 // === Fase 4: satu alur fault -> task untuk semua jenis aset ===
 // Titik/industri bermasalah otomatis menjadi task; PIC mengikuti titiknya
 // (Teknik = Air/Listrik/PJU, Keamanan = IPAL/CCTV — sudah di field `pic`).
@@ -352,6 +368,8 @@ export interface UtilityTask {
   closedAt?: number | null;
   rejects?: number;
   rejectReason?: string;
+  slaWarned?: boolean;
+  slaOverdueNotified?: boolean;
   lat: number;
   lon: number;
 }

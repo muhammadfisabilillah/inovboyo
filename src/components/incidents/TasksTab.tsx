@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/appStore';
 import { Badge, Button } from '../ui';
 import { formatTimeDisplay, getFlowBadgeClass } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
-import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, giliranHint, plainProblem, type TaskStatus, type UtilityTask } from '../../data/utilities';
+import { SLA_MINUTES, TASK_STATUS_COLOR, TASK_STATUS_ORDER, giliranHint, plainProblem, slaLabel, type TaskStatus, type UtilityTask } from '../../data/utilities';
 import { ActionButtons, TaskActionButtons } from './ActionButtons';
 import { EmergencyContacts } from './EmergencyContacts';
 
@@ -111,13 +111,14 @@ export function TasksTab() {
                 <th>Keparahan</th>
                 <th>Unit</th>
                 <th>Status</th>
+                <th>Sisa SLA</th>
                 <th>Waktu</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {wos.length === 0 && utilityFiltered.length === 0 ? (
-                <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">Belum ada tugas. Tugas dibuat otomatis setelah operator memverifikasi kendala.</td></tr>
+                <tr><td colSpan={9} className="py-10 text-center text-sm text-slate-500">Belum ada tugas. Tugas dibuat otomatis setelah operator memverifikasi kendala.</td></tr>
               ) : (
                 <>
                 {wos.map(item => (
@@ -132,6 +133,7 @@ export function TasksTab() {
                     </td>
                     <td>{item.pic}</td>
                     <td><Badge variant={getFlowBadgeClass(item.flow) as any}>{item.flow}</Badge></td>
+                    <td className="whitespace-nowrap tabular-nums" style={{ color: item.assignedAt != null && SLA_MINUTES - (time - item.assignedAt) <= 0 ? '#C92A2A' : item.assignedAt != null && SLA_MINUTES - (time - item.assignedAt) <= 30 ? '#B45309' : undefined, fontWeight: 600 }}>{slaLabel(item.flow, item.assignedAt, time)}</td>
                     <td className="whitespace-nowrap">{formatTimeDisplay(item.assignedAt || 0)}</td>
                     <td><ActionButtons item={item} /></td>
                   </tr>
@@ -150,6 +152,7 @@ export function TasksTab() {
                     <td>
                       <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: TASK_STATUS_COLOR[task.status] }}>{displayStatus(task.status)}</span>
                     </td>
+                    <td className="whitespace-nowrap tabular-nums" style={{ color: task.assignedAt != null && SLA_MINUTES - (time - task.assignedAt) <= 0 ? '#C92A2A' : task.assignedAt != null && SLA_MINUTES - (time - task.assignedAt) <= 30 ? '#B45309' : undefined, fontWeight: 600 }}>{slaLabel(task.status, task.assignedAt, time)}</td>
                     <td className="whitespace-nowrap tabular-nums">{formatTimeDisplay(task.createdAt)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-1">

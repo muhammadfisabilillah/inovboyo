@@ -4,7 +4,7 @@ import type { SIERItem, User, UserRole, RouteResult, IncidentType, IncidentItem,
 import { SIER09_INITIAL, createIncident, sampleSensors, getEdgeStates, dijkstra, getIncidentModel, formatTime } from '../data/initialData';
 import { SCENARIOS, CAMERA_FEEDS, USERS } from '../constants';
 import { TENANT_SEED, type Tenant } from '../data/tenants';
-import { deriveUtilityTasks, type TaskStatus, type UtilityTask } from '../data/utilities';
+import { deriveUtilityTasks, SLA_MINUTES, type TaskStatus, type UtilityTask } from '../data/utilities';
 
 interface AppState {
   // Auth
@@ -189,6 +189,25 @@ export const useAppStore = create<AppState>()(
           }
           return it;
         });
+
+        // Reminder SLA (sekali per task): 30 mnt sebelum batas & saat lewat 90 mnt simulasi.
+        let slaChanged = false;
+        const nextTasks = get().utilityTasks.map(t => {
+          if (t.assignedAt == null || (t.status !== 'Ditugaskan' && t.status !== 'Dalam penanganan')) return t;
+          const rem = SLA_MINUTES - (newTime - t.assignedAt);
+          if (rem <= 0 && !t.slaOverdueNotified) {
+            slaChanged = true;
+            get().notify(`⚠ SLA lewat: ${t.id} (${t.sourceLabel}) belum mengirim foto perbaikan.`, 'error');
+            return { ...t, slaWarned: true, slaOverdueNotified: true };
+          }
+          if (rem <= 30 && rem > 0 && !t.slaWarned) {
+            slaChanged = true;
+            get().notify(`⏰ Pengingat SLA: ${t.id} sisa ${rem} menit — PIC ${t.pic} belum mengirim foto.`, 'warning');
+            return { ...t, slaWarned: true };
+          }
+          return t;
+        });
+        if (slaChanged) set({ utilityTasks: nextTasks });
 
         set({ time: newTime, items: updatedItems });
       },

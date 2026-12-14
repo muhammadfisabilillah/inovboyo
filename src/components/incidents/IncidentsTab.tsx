@@ -5,7 +5,7 @@ import { Badge, Button, Select } from '../ui';
 import { getFlowBadgeClass, formatPercent, getStatusColor, formatOptionalTime, detectionAt, repairAt } from '../../utils/helpers';
 import { JENIS_FILTER, FLOW_OPTIONS } from '../../constants';
 import { ageOf, getSeverity } from '../../data/initialData';
-import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, type UtilityStatus, type UtilityTask } from '../../data/utilities';
+import { INDUSTRY_UTILITIES, IPAL_POINTS, SLA_MINUTES, UTILITY_STATUS_COLOR, isOverLimit, keyMetric, slaLabel, type UtilityStatus, type UtilityTask } from '../../data/utilities';
 import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import type { SIERItem } from '../../types';
 import { ActionButtons } from './ActionButtons';
@@ -215,6 +215,7 @@ export function IncidentsTab() {
                 <th>Keyakinan</th>
                 <th>Status alur</th>
                 <th>PIC</th>
+                <th>Sisa SLA</th>
                 <th className="hidden 2xl:table-cell">Terdeteksi</th>
                 <th className="hidden 2xl:table-cell">Ditugaskan</th>
                 <th className="hidden 2xl:table-cell">Perbaikan</th>
@@ -224,10 +225,14 @@ export function IncidentsTab() {
             </thead>
             <tbody>
               {filteredRows.length === 0 ? (
-                <tr><td colSpan={12} className="py-10 text-center text-sm text-slate-500">Tidak ada data untuk filter ini.</td></tr>
+                <tr><td colSpan={13} className="py-10 text-center text-sm text-slate-500">Tidak ada data untuk filter ini.</td></tr>
               ) : (
                 filteredRows.map(row => {
                   if (row.rowKind === 'util') {
+                    const slaTask = row.jenis === 'IPAL'
+                      ? utilityTasks.find(t => t.sourceKind === 'point' && t.sourceId === row.id)
+                      : utilityTasks.find(t => t.sourceKind === 'industry' && t.type === row.jenis && t.industryId === row.id.replace(/-(AIR|LST)$/, ''));
+                    const slaRem = slaTask?.assignedAt != null ? SLA_MINUTES - (time - slaTask.assignedAt) : null;
                     return (
                       <tr key={row.id}>
                         <td>
@@ -246,6 +251,7 @@ export function IncidentsTab() {
                           <span className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: UTILITY_STATUS_COLOR[row.status] }}>{row.status}</span>
                         </td>
                         <td>{row.pic}</td>
+                        <td className="whitespace-nowrap tabular-nums" style={{ color: slaRem != null && slaRem <= 0 ? '#C92A2A' : slaRem != null && slaRem <= 30 ? '#B45309' : undefined, fontWeight: 600 }}>{slaTask ? slaLabel(slaTask.status, slaTask.assignedAt, time) : '—'}</td>
                         <td className="hidden 2xl:table-cell">-</td>
                         <td className="hidden 2xl:table-cell">-</td>
                         <td className="hidden 2xl:table-cell">-</td>
@@ -267,6 +273,7 @@ export function IncidentsTab() {
                   const sev = item.masalah === '-' ? '-' : getSeverity(item, time);
                   const assigned = item.assignedAt != null ? formatOptionalTime(item.assignedAt) : '-';
                   const repair = repairAt(item);
+                  const slaRem = item.assignedAt != null ? SLA_MINUTES - (time - item.assignedAt) : null;
 
                   return (
                     <tr key={item.id}>
@@ -287,6 +294,7 @@ export function IncidentsTab() {
                       <td>{item.conf ? formatPercent(item.conf) : <span className="text-slate-400">data</span>}</td>
                       <td><Badge variant={getFlowBadgeClass(item.flow) as any}>{item.flow}</Badge></td>
                       <td>{item.pic}</td>
+                      <td className="whitespace-nowrap tabular-nums" style={{ color: slaRem != null && slaRem <= 0 ? '#C92A2A' : slaRem != null && slaRem <= 30 ? '#B45309' : undefined, fontWeight: 600 }}>{slaLabel(item.flow, item.assignedAt, time)}</td>
                       <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">{detection != null ? formatOptionalTime(detection) : '-'}</td>
                       <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">{assigned}</td>
                       <td className="hidden whitespace-nowrap tabular-nums 2xl:table-cell">
