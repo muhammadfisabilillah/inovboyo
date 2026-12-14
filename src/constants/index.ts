@@ -1,4 +1,4 @@
-import type { ScenarioConfig, CameraFeed, MapNode, MapEdge, User } from '../types';
+import type { ScenarioConfig, CameraFeed, MapNode, MapEdge, User, IncidentType } from '../types';
 
 export const USERS: User[] = [
   { u: 'operator', role: 'op', name: 'Operator Ruang Kontrol', ket: 'Verifikasi & tutup ruas' },
@@ -270,6 +270,16 @@ export const JENIS_FILTER = ['Banjir', 'Kecelakaan', 'Kemacetan', 'Kebakaran', '
 export const FLOW_OPTIONS = ['Normal', 'Terdeteksi', 'Terverifikasi', 'Ditugaskan', 'Dalam penanganan', 'Menunggu verifikasi', 'Selesai'];
 
 export const PIC_OPTIONS = ['Teknik', 'Keamanan'];
+
+// Kontak darurat per jenis insiden (arahan SIER): telepon instansi terkait.
+export const EMERGENCY_CONTACTS: Partial<Record<IncidentType, { label: string; phone: string }[]>> = {
+  kebakaran: [{ label: 'Damkar', phone: '112' }],
+  kemacetan: [{ label: 'Polisi', phone: '110' }],
+  banjir: [
+    { label: 'Basarnas', phone: '115' },
+    { label: 'PLN', phone: '123' },
+  ],
+};
 
 export const LAYERS = [
   { id: 'Bangunan', label: 'Industri', defaultOn: true },

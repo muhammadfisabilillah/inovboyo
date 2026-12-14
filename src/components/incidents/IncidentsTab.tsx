@@ -9,6 +9,7 @@ import { INDUSTRY_UTILITIES, IPAL_POINTS, UTILITY_STATUS_COLOR, isOverLimit, key
 import { formatMeterNilai, meterReading } from '../../data/meterReadings';
 import type { SIERItem } from '../../types';
 import { ActionButtons } from './ActionButtons';
+import { EmergencyContacts } from './EmergencyContacts';
 
 // Jenis tampil untuk filter: aset pompa SIER09 kini dibaca sebagai Air.
 const itemJenis = (item: SIERItem) => (item.kategori === 'Pompa' ? 'Air' : item.kategori);
@@ -275,7 +276,7 @@ export function IncidentsTab() {
                         {item.kind === 'inc' && <><br /><span className="text-xs text-slate-500">{item.lok}</span></>}
                       </td>
                       <td>{itemJenis(item)}<br />{kondisi}</td>
-                      <td>{item.masalah}</td>
+                      <td>{item.masalah}{item.kind === 'inc' && <EmergencyContacts type={item.type} />}</td>
                       <td>
                         {item.masalah === '-' ? '-' : (
                           <span className={`rounded-full px-2 py-1 text-xs font-semibold ${sev === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>

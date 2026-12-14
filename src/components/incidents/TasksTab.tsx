@@ -6,6 +6,7 @@ import { formatTimeDisplay, getFlowBadgeClass } from '../../utils/helpers';
 import { getSeverity } from '../../data/initialData';
 import { TASK_STATUS_COLOR, TASK_STATUS_ORDER, giliranHint, plainProblem, type TaskStatus, type UtilityTask } from '../../data/utilities';
 import { ActionButtons, TaskActionButtons } from './ActionButtons';
+import { EmergencyContacts } from './EmergencyContacts';
 
 const displayStatus = (s: TaskStatus): string => (s === 'Baru' ? 'Terdeteksi' : s);
 
@@ -123,7 +124,7 @@ export function TasksTab() {
                   <tr key={item.id}>
                     <td><strong>{item.wo}</strong></td>
                     <td>{item.lokCode || item.lok}</td>
-                    <td>{item.masalah}</td>
+                    <td>{item.masalah}{item.kind === 'inc' && <EmergencyContacts type={item.type} />}</td>
                     <td>
                       <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getSeverity(item, time) === 'HIGH' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
                         {getSeverity(item, time)}
